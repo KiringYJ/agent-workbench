@@ -31,3 +31,26 @@ This module supplements the TypeScript and frontend guides for Vue 3 application
 ## Vue Verification
 
 In addition to the frontend verification guide, run the project's Vue-aware type check, targeted component tests, lint checks, and production build as appropriate. Verify changed prop and emit contracts, reactive updates, mount and unmount behavior, router or store integration, and relevant loading, empty, error, and disabled states.
+
+### Strict Vue Checks with Oxlint
+
+Use the strict Oxlint configuration from the TypeScript guide and enable the built-in Vue plugin for supported SFC script rules. Verify type-aware rule coverage in SFCs before relying on it. Oxlint currently lints the script blocks of Vue SFCs. [Oxlint framework support](https://oxc.rs/compatibility.html) · [Oxlint built-in plugins](https://oxc.rs/docs/guide/usage/linter/plugins.html)
+
+Add `vue-tsc` for the separate type check. Set `compilerOptions.strict` and `vueCompilerOptions.strictTemplates` to `true` in the application config that includes the `.vue` files, or inherit them through `extends`. A solution config that only references the application config does not pass its settings down. The Vue check covers invalid prop types, unknown props and events, and `v-model` bindings. [Vue compiler options](https://github.com/vuejs/language-tools/wiki/Vue-Compiler-Options#stricttemplates)
+
+For example, use these `package.json` scripts for an npm project with `tsconfig.app.json`.
+
+```json
+{
+  "scripts": {
+    "lint": "oxlint --vue-plugin",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json"
+  }
+}
+```
+
+Run `lint`, `typecheck`, and the project's production build in CI. The build compiles Vue templates and rejects malformed template syntax. Template policies such as banning `v-html` require a separate check if the project mandates them, because Vue supports that directive. [Vue SFC syntax](https://vuejs.org/api/sfc-spec.html#template) · [Vue `v-html` directive](https://vuejs.org/api/built-in-directives.html#v-html)
+
+While the installed `vue-tsc` requires the TypeScript 6 API, keep `typescript` on a supported 6.x release for that checker. Oxlint uses its own TypeScript 7 engine through `oxlint-tsgolint`. If the project also uses the standalone TypeScript 7 CLI, install it under a package alias such as `"@typescript/native": "npm:typescript@^7"`. Confirm which executable `tsc --version` selects. [Vue TypeScript 7 tracking](https://github.com/vuejs/language-tools/issues/6124) · [Oxlint type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html)
+
+When a type-aware Oxlint rule reports a false positive at a `.vue` import boundary such as `createApp(App)`, confirm that `vue-tsc` resolves the component. Scope any suppression to the affected line and rule, and explain the reason in the comment.
