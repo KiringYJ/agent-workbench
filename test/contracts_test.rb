@@ -84,11 +84,11 @@ class WorkbenchContractsTest < Minitest::Test
     ".codex/agent-routing.md" => CODEX_BINDING
   }.freeze
   CODEX_TIER_BINDING = {
-    "peripheral" => ["gpt-6-luna", "max"],
-    "technical" => ["gpt-6.1-sol", "medium"],
-    "mixed" => ["gpt-6.1-sol", "high"],
-    "research-math" => ["gpt-6-astra", "medium"],
-    "critical-proof" => ["gpt-6-astra", "max"]
+    "peripheral" => ["gpt-6.2-sol", "low"],
+    "technical" => ["gpt-6.2-sol", "medium"],
+    "mixed" => ["gpt-6.2-sol", "high"],
+    "research-math" => ["gpt-6.2-astra", "medium"],
+    "critical-proof" => ["gpt-6.2-astra", "max"]
   }.freeze
   CLAUDE_TIER_BINDING = {
     "peripheral" => ["haiku", nil],
@@ -266,6 +266,17 @@ class WorkbenchContractsTest < Minitest::Test
     assert_valid_assignments rows
     %w[reasoning_effort fork_turns].each { |field| assert_includes binding, "`#{field}`" }
     assert_includes binding, "agent-workbench: managed platform-binding"
+  end
+
+  def test_codex_workload_specific_model_choices
+    binding = (ROOT / CODEX_BINDING).read
+    rows = markdown_table(binding, "| Tier | Model | Effort | When to use it |")
+    choices = rows.map { |row| row.first(3).map { |cell| cell.delete("`") } }
+
+    assert_equal [
+      %w[peripheral gpt-6.1-terra medium],
+      %w[mixed gpt-6.2-astra high]
+    ].sort, choices.sort
   end
 
   def test_claude_binding_maps_every_tier_to_a_matching_subagent
