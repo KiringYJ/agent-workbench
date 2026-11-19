@@ -235,6 +235,11 @@ After establishing a complete transcript:
    still-authorized unit into the permitted artifact at its justified claim
    strength or record its precise blocker; do not call it out of scope merely
    because a separate document or companion was rejected.
+   When project guidance defines a drafting preflight or notation requirements
+   for mathematical prose, apply the relevant checks before preparing a
+   candidate. Reconcile proposed symbols and wrappers with existing target
+   notation under the project's rules, including reciprocal or rescaled aliases.
+   Keep this check in the existing working packet.
 3. Classify each stage by its actual substance. Transcript acquisition and
    literal extraction are retrieval work; editorial or mechanical application,
    technical integration, substantive mathematical changes, and critical-proof
@@ -255,6 +260,12 @@ After establishing a complete transcript:
    and report what was applied, what evidence supports it, and what remains
    blocked. Retrieval does not authorize commits, publication, external writes,
    or unrelated cleanup.
+   Recheck applicable project-defined notation requirements on the final
+   changed mathematical prose and its relevant local dependencies. Complete
+   any independent notation review required by the project separately from
+   scientific clearance and compilation. Keep the notation check scoped to
+   those passages and dependencies unless the applicable project policy or
+   requested workflow calls for a broader review.
 
 ### Preserve requested scope and grade evidence
 
@@ -564,7 +575,9 @@ also requires:
   identified as pending behind a precise evidence, review, or authorization
   blocker; read-only endpoints make no project changes;
 - required independent mathematical pre-edit and post-edit reviews completed
-  for substantive mathematical changes; and
+  for substantive mathematical changes
+- applicable project-defined drafting and notation checks completed before
+  drafting, with notation rechecked on the final changed mathematical prose
 - for a file-update or repair endpoint, the applicable project checks and final
   diff review completed at the final input state; for a read-only endpoint, the
   response and its evidence coverage reviewed at the final input state.
