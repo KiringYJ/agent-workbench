@@ -379,6 +379,7 @@ Do not generate `.codex/skills/`, `.gemini/skills/`, or `.opencode/skills/` mirr
 | Linus-style review | `.agents/prompts/linus-review.md`, `.agents/skills/linus-review/SKILL.md` |
 | Integrate a linked ChatGPT conversation | `.agents/skills/integrate-chatgpt-conversation/SKILL.md` |
 | Mathematical PDF reading | `.agents/skills/math-pdf-reader/SKILL.md` |
+| OpenAI API credit assistance | `.agents/skills/openai-api-credits/SKILL.md` |
 
 ## Portability Rules
 
@@ -506,5 +507,6 @@ outcome and retain any explicit user workflow boundary.
 | `loop-until-done` | `technical` | Leader workflow | Peripheral work: `peripheral`; technical implementation: `technical`; difficult debugging: `mixed`. Mathematical substance uses `research-math`; critical proof or genuine mathematical impasse uses `critical-proof`. |
 | `integrate-chatgpt-conversation` | `mixed` | Parent-bound tool | Mixed-tier controller for retrieval followed by synthesis, project updates, and validation. An explicitly retrieval-only task may use `peripheral`. Mathematical changes fail closed to a bounded independent `research-math` pre-edit audit and fresh post-edit audit; critical-proof escalation alone uses `critical-proof`. |
 | `math-pdf-reader` | `research-math` | Bounded child | Theorem, proof, formula, or notation verification. Literal page navigation, rendering, and metadata extraction: `peripheral`; non-mathematical artifact handling: `technical`; main-theorem or adversarial proof audit: `critical-proof`. Preserve the PDF evidence boundary and fail closed on unreadable content. |
+| `openai-api-credits` | `technical` | Parent-bound tool | Use the configured project runner for bounded, authorized API work. Classify the actual task before dispatch and verify results locally. |
 | `skill-authoring` | `technical` | Bounded child | Routine entrypoint edits: `peripheral`; workflow design: `technical`; difficult runtime/safety-policy decisions: `mixed`. |
 | `sync-agent-workbench` | `peripheral` | Leader workflow | Routine inventory and prescribed sync: `peripheral`; nontrivial reconciliation: `technical`; complex provenance or local-edit conflicts: `mixed`. Preserve sync scope and project-owned files. |

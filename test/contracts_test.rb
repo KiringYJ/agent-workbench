@@ -471,6 +471,7 @@ class WorkbenchContractsTest < Minitest::Test
       linus-review
       loop-until-done
       math-pdf-reader
+      openai-api-credits
       skill-authoring
       sync-agent-workbench
     ], MANIFEST.fetch("portable_skills").keys.sort

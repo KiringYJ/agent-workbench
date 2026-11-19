@@ -65,6 +65,13 @@ Install is the first sync: the same workflow creates missing files, writes `.age
 
 After sync, ask the agent to use `integrate-chatgpt-conversation` with your conversation mention or exact ChatGPT URL and the result you want. The skill retrieves the current accessible conversation, checks pagination and truncation, reconciles it with the live project, and completes authorized downstream synthesis, review, file updates, and validation. Retrieval needs a compatible native conversation reader or an authenticated browser available in the active environment; downstream stages are routed by their actual substance.
 
+### Use OpenAI API credits
+
+After syncing portable skills, use [openai-api-credits](skills/openai-api-credits/SKILL.md)
+for bounded work through the Responses API. Configure `CODEX_API_KEY` in the
+project's locally Git-ignored `.env`. To use the runner by default for eligible
+tasks, opt in from `AI_AGENT_PROJECT.md`.
+
 ### Update an already-synced project
 
 ```text
@@ -122,6 +129,9 @@ git diff --check
 git status --short
 git diff --stat
 ```
+
+When changing the OpenAI credit runner, run its offline regression checks with
+`pwsh -NoProfile -File test/openai_api_credits_test.ps1`.
 
 ## License
 

@@ -121,3 +121,5 @@ portable_skills:
     path: skills/integrate-chatgpt-conversation/SKILL.md
   math-pdf-reader:
     path: skills/math-pdf-reader/SKILL.md
+  openai-api-credits:
+    path: skills/openai-api-credits/SKILL.md
