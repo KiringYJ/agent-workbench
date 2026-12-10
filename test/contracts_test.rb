@@ -84,11 +84,11 @@ class WorkbenchContractsTest < Minitest::Test
     ".codex/agent-routing.md" => CODEX_BINDING
   }.freeze
   CODEX_TIER_BINDING = {
-    "peripheral" => ["gpt-6.2-sol", "low"],
+    "peripheral" => ["gpt-6.1-terra", "low"],
     "technical" => ["gpt-6.2-sol", "medium"],
     "mixed" => ["gpt-6.2-sol", "high"],
     "research-math" => ["gpt-6.2-astra", "medium"],
-    "critical-proof" => ["gpt-6.2-astra", "max"]
+    "critical-proof" => ["gpt-6.2-astra", "xhigh"]
   }.freeze
   CLAUDE_TIER_BINDING = {
     "peripheral" => ["haiku", nil],
@@ -274,8 +274,11 @@ class WorkbenchContractsTest < Minitest::Test
     choices = rows.map { |row| row.first(3).map { |cell| cell.delete("`") } }
 
     assert_equal [
+      %w[peripheral gpt-6-luna low],
       %w[peripheral gpt-6.1-terra medium],
-      %w[mixed gpt-6.2-astra high]
+      %w[peripheral gpt-6.2-sol low],
+      %w[mixed gpt-6.2-astra high],
+      %w[critical-proof gpt-6.2-astra max]
     ].sort, choices.sort
   end
 

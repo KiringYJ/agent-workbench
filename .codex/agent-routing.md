@@ -9,28 +9,17 @@ selecting a model or effort or dispatching a child; other runtimes ignore it.
 
 ## Tier binding
 
-User-selected operating policy, adopted on 2026-09-07 and updated on 2026-11-18:
-optimize Codex allowance per successfully completed, verified unit of work while
-accounting for both
-engineering and research-level mathematics. These are working allocations,
-not a measured universal Pareto frontier. Do not turn general intelligence
-scores or coding benchmark dollars into research-math capability rankings or
-weekly allowance percentages.
-
-[Official OpenAI usage guidance](https://learn.chatgpt.com/docs/pricing)
-distinguishes included ChatGPT-plan allowance from API-key billing and explains
-that usage varies with the model and actual task. API benchmark cost is not a
-direct conversion to the user's five-hour or weekly usage percentage. Keep
-uncertainty explicit; validate allocation choices with attributable task-level
-outcomes and host-reported usage when available.
+Optimize Codex allowance per successfully completed, verified unit of work.
+The defaults below use the 2026-12-11 benchmark snapshot and workload-specific
+quality requirements.
 
 | Tier | Model | Effort |
 | --- | --- | --- |
-| `peripheral` | `gpt-6.2-sol` | `low` |
+| `peripheral` | `gpt-6.1-terra` | `low` |
 | `technical` | `gpt-6.2-sol` | `medium` |
 | `mixed` | `gpt-6.2-sol` | `high` |
 | `research-math` | `gpt-6.2-astra` | `medium` |
-| `critical-proof` | `gpt-6.2-astra` | `max` |
+| `critical-proof` | `gpt-6.2-astra` | `xhigh` |
 
 ## Workload-specific model choices
 
@@ -38,19 +27,63 @@ Classify the stage first. The following choices apply within its tier.
 
 | Tier | Model | Effort | When to use it |
 | --- | --- | --- | --- |
-| `peripheral` | `gpt-6.1-terra` | `medium` | Visual review of PDFs, charts, screenshots, and layouts, routine browser or app operations, and writing or organizing documents from verified sources or an established argument. |
+| `peripheral` | `gpt-6-luna` | `low` | Bounded mechanical work with independently checkable output, such as file inventories, literal transcription, or running an established check. |
+| `peripheral` | `gpt-6.1-terra` | `medium` | Visual review of PDFs, charts, screenshots, or layouts that requires interpretation, or synthesis from verified sources or an established argument. |
+| `peripheral` | `gpt-6.2-sol` | `low` | Evidence-dense cross-file reading or extraction where omissions cause rework and the requested output stays within the peripheral tier. |
 | `mixed` | `gpt-6.2-astra` | `high` | Start here when correctness depends on an invariant shared by multiple subsystems, such as keeping writes consistent across concurrent retries. |
+| `critical-proof` | `gpt-6.2-astra` | `max` | Start here when deciding a main theorem's validity, investigating a potentially fatal gap, or assessing a proof obligation with comparably high failure cost. Use it also when a concrete proof obligation requires escalation after `xhigh`. |
 
-Keep short lookups with the parent. Use the peripheral default for an independently
-useful batch of text extraction, mechanical edits, or existing test runs. Ordinary
-cross-file engineering uses the technical or mixed default. Route questions about
-whether a mathematical claim holds directly to `research-math` or `critical-proof`.
+Keep short lookups with the parent. When dispatching a peripheral batch, apply
+the matching choice above and use the tier default for other peripheral work.
+Ordinary cross-file engineering uses the technical or mixed default. Route
+questions about whether a mathematical claim holds directly to `research-math`
+or `critical-proof`.
 
 Explicit user choices take precedence. Preserve the skill's instructions,
 independent reviews, and parent-bound sessions and authority. The active parent
 keeps its settings. If the runtime cannot honor a selection, report the recommended
-and actual settings separately. Evaluate these choices using verified outcomes,
-correction effort, elapsed time, and attributable host-reported usage.
+and actual settings separately.
+
+## Pareto evidence
+
+Compare model and effort pairs available to the Codex runtime. A pair is
+dominated on the measured axes if another scores at least as high, costs at
+most as much per task, and takes at most as long, with a strict improvement on
+at least one axis. Check the unrounded score for apparent ties. Select a point
+that meets the stage's quality and verification requirements, then weigh cost,
+time, and the cost of rework.
+
+On 2026-12-11, Artificial Analysis Intelligence Index v5.0.2 had complete
+measurements for 32 standard API pairs across eight Codex-selectable model
+families. Of these, 15 are non-dominated on score and cost, and 17 when time is
+included. Selected pairs are shown below. Times are benchmark estimates in minutes.
+
+| Model | Effort | Index | USD per task | Minutes per task |
+| --- | --- | ---: | ---: | ---: |
+| GPT-6 Luna | low | 9.7 | 0.0051 | 0.5 |
+| GPT-6.1 Terra | low | 29.4 | 0.0713 | 1.3 |
+| GPT-6.1 Terra | medium | 38.1 | 0.17 | 3.0 |
+| GPT-6.2 Sol | low | 40.6 | 0.18 | 1.8 |
+| GPT-6.2 Sol | medium | 52.4 | 0.41 | 3.9 |
+| GPT-6.2 Sol | high | 54.8 | 0.56 | 6.0 |
+| GPT-6.2 Sol | max | 57.3 | 1.01 | 11.7 |
+| GPT-6.2 Astra | medium | 57.0 | 1.62 | 5.8 |
+| GPT-6.2 Astra | high | 60.3 | 2.07 | 8.0 |
+| GPT-6.2 Astra | xhigh | 61.8 | 2.52 | 9.6 |
+| GPT-6.2 Astra | max | 62.2 | 4.00 | 17.3 |
+
+Terra low covers routine work at about 40% of Sol low's benchmark cost. Astra
+medium earns its place on the three-axis frontier through time per task. Astra
+max gains about 0.4 Index points over xhigh at about 59% more cost and 80% more
+time. The composite measures knowledge work, coding, science, and general
+capability. Use proof-specific evidence and verification for research-math
+decisions, and visual task evidence for visual work. [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+[OpenAI data](https://artificialanalysis.ai/providers/openai)
+[Astra and Sol subscores](https://artificialanalysis.ai/models/comparisons/gpt-6-2-astra-vs-gpt-6-2-sol)
+
+Use the benchmark's API cost and time as proxies for relative tradeoffs.
+Evaluate actual allocations using verified outcomes, correction effort, elapsed
+time, and attributable host-reported allowance. [OpenAI usage guidance](https://learn.chatgpt.com/docs/pricing)
 
 ## Dispatch
 
