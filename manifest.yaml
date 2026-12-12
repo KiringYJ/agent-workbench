@@ -37,8 +37,8 @@ modules:
     path: guide/tools/claude.md
   tools/codex:
     path: guide/tools/codex.md
-  tools/gemini:
-    path: guide/tools/gemini.md
+  tools/antigravity:
+    path: guide/tools/antigravity.md
   tools/opencode:
     path: guide/tools/opencode.md
 
@@ -65,14 +65,8 @@ profiles:
 templates:
   guide:
     path: templates/AI_AGENT_GUIDE.md.tpl
-  project:
-    path: templates/AI_AGENT_PROJECT.md.tpl
-  claude:
-    path: templates/CLAUDE.md.tpl
   agents:
     path: templates/AGENTS.md.tpl
-  gemini:
-    path: templates/GEMINI.md.tpl
   opencode:
     path: templates/opencode.json.tpl
   codex:
@@ -83,8 +77,8 @@ templates:
     path: templates/claude-agents
   codex_routing:
     path: templates/codex.agent-routing.md.tpl
-  gemini_routing:
-    path: templates/gemini.agent-routing.md.tpl
+  antigravity_routing:
+    path: templates/antigravity.agent-routing.md.tpl
   config:
     path: templates/agent-workbench.yaml.tpl
 

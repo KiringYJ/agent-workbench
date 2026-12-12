@@ -13,11 +13,11 @@ Every synchronized project should carry the same core workflows regardless of wh
 
 ## Vendor Discovery Boundary
 
-Codex, Gemini CLI, OpenCode, and other compatible agents should discover the shared `.agents/skills/` tree directly.
+Codex, Antigravity, OpenCode, and other compatible agents should discover the shared `.agents/skills/` tree directly.
 
 Claude Code uses `.claude/skills/` for project skill discovery. When the Claude target is enabled, sync should copy the registered managed source/resource set for each canonical skill from `.agents/skills/<name>/` to `.claude/skills/<name>/` without appending adapter prose or changing its resources. Corresponding managed files must be byte-identical; unregistered local files remain preserved only in `.agents/skills/`. The Claude copy is a generated discovery mirror, not another source of truth. Use real copied files rather than symlinks so synchronized repositories behave consistently on Windows and other environments.
 
-Do not generate `.codex/skills/`, `.gemini/skills/`, or `.opencode/skills/` mirrors by default. Create a vendor-specific file only when it encodes actual runtime behavior that the shared standard cannot express, such as loader configuration, model and effort bindings, permissions, hooks, invocation controls, or vendor metadata.
+Do not generate `.codex/skills/` or `.opencode/skills/` mirrors by default. Create a vendor-specific file only when it encodes actual runtime behavior that the shared standard cannot express, such as loader configuration, model and effort bindings, permissions, hooks, invocation controls, or vendor metadata.
 
 ## Required Portable Workflows
 
@@ -100,14 +100,13 @@ Only the matching runtime loads it:
 | --- | --- | --- |
 | Claude Code | `.claude/rules/agent-routing.md`, with tier subagents in `.claude/agents/` | Loaded automatically at session start. |
 | Codex | `.codex/agent-routing.md` | Read it before selecting a model or effort or dispatching a child. |
-| Gemini CLI | `.gemini/agent-routing.md` | Imported by `GEMINI.md` for model and thinking level selection. |
+| Antigravity | `.agents/rules/antigravity-routing.md` | Loaded as an always-on workspace rule. |
 
 Follow only the binding for the runtime that is executing. If it is missing or
 cannot express a tier, keep the stage with the parent at its current settings
 and report the recommended tier and the actual settings separately. Model
 identifiers, effort values, and allowance rationale belong in bindings, not in
-this guide. Record project-specific routing deviations in `AI_AGENT_PROJECT.md`
-instead of editing a generated binding.
+this guide. Record project-specific routing deviations in `AGENTS.md`.
 
 ### Dispatch rules
 

@@ -18,11 +18,11 @@ targets:
   guide: true
   claude: true
   codex: true
-  gemini: true
+  antigravity: true
   opencode: true
   portable_prompts: true
   portable_skills: true
 
 preserve:
-  project_file: AI_AGENT_PROJECT.md
+  project_file: AGENTS.md
   manual_blocks: true

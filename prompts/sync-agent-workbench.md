@@ -12,7 +12,7 @@ A sync is complete when:
 
 - the selected profile and every selected module resolve to registered, existing files;
 - the active scopes match the resolved workbench source;
-- `AI_AGENT_PROJECT.md`, marked manual blocks, unrelated config, and unregistered local workflows are preserved;
+- project instructions in `AGENTS.md`, marked manual blocks, unrelated config, and unregistered local workflows are preserved;
 - the provenance ledger advances only for scopes that completed successfully;
 - relevant parse, path-safety, idempotence, and Git diff checks pass; and
 - the final report identifies changed, preserved, skipped, and blocked items.
@@ -23,9 +23,9 @@ Reading files, generating or updating allowed local artifacts, removing exact st
 
 Interpret the user's request and select one mode:
 
-- **full sync**: update managed guide, thin entrypoints, OpenCode config, Codex config, platform routing bindings, portable prompts, portable skills, create missing project/config files, and update the `.agent-workbench.lock.json` provenance ledger for the scopes actually reconciled.
+- **full sync**: initialize or migrate project instructions, update the managed guide, OpenCode config, Codex config, platform routing bindings, portable prompts, portable skills, create missing project/config files, and update the `.agent-workbench.lock.json` provenance ledger for the scopes actually reconciled.
 - **guide-only sync**: update only `AI_AGENT_GUIDE.md` and create `.agent-workbench.yaml` if missing. Because the guide routes by tier only, report any platform routing binding for an enabled target that is missing or differs from its template.
-- **entrypoints-only sync**: update only `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `opencode.json`, `.codex/config.toml`, and the platform routing bindings.
+- **entrypoints-only sync**: initialize a missing `AGENTS.md` on new installs, update `opencode.json`, `.codex/config.toml`, and platform routing bindings.
 - **portable-workflows sync**: update only managed `.agents/prompts/`, `.agents/skills/`, and selected `.claude/skills/` discovery-mirror artifacts.
 - **audit-only mode**: inspect and report; do not modify files.
 - **repair missing files**: create or repair missing/malformed instruction/config files while preserving manual content.
@@ -36,7 +36,7 @@ If the user does not specify a mode, use **full sync**. If the user asks to inst
 
 - Do not modify application source code.
 - Do not install dependencies.
-- Do not install Claude plugins, Claude marketplace entries, global Codex settings, global Gemini settings, or user-scope configuration.
+- Do not install Claude plugins, Claude marketplace entries, global Codex settings, global Antigravity settings, or user-scope configuration.
 - Do not create git submodules.
 - Do not rely on machine-local absolute paths.
 - Do not create `AGENT.md`; the correct file is `AGENTS.md`.
@@ -45,14 +45,11 @@ If the user does not specify a mode, use **full sync**. If the user asks to inst
 - Do not stage, commit, push, or delete a legacy branch unless the user requested the corresponding Git action.
 - Only update these files unless the user explicitly authorizes more:
   - `AI_AGENT_GUIDE.md`
-  - `AI_AGENT_PROJECT.md` only when missing
-  - `CLAUDE.md`
-  - `AGENTS.md`
-  - `GEMINI.md`
+  - `AGENTS.md` only for initialization or one-time migration under **Project instructions**
   - `opencode.json`
   - `.codex/config.toml`
   - `.codex/agent-routing.md` when `targets.codex: true`
-  - `.gemini/agent-routing.md` when `targets.gemini: true`
+  - `.agents/rules/antigravity-routing.md` when `targets.antigravity: true`
   - `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, when `targets.claude: true`
   - `.agent-workbench.yaml`
   - `.agent-workbench.lock.json`
@@ -76,7 +73,7 @@ shared agent and editor configuration is visible to normal Git status and versio
 Before writing files in a consumer Git repository:
 
 1. Detect the current branch and existing tracked files with `git status --short`, `git branch --show-current`, and `git ls-files -- <workspace-paths>`.
-2. Treat the core managed paths below as project-wide files in the current normal development branch. Only optional editor or automation paths may be classified as personal or machine-local in `AI_AGENT_PROJECT.md`.
+2. Treat the core managed paths below as project-wide files in the current normal development branch. Only optional editor or automation paths may be classified as personal or machine-local in `AGENTS.md`.
 3. Inspect `.git/info/exclude` and `.gitignore`. Remove only exact stale entries that hide managed project-wide paths; preserve unrelated ignore rules and genuinely local files.
 4. If files exist only on a legacy `workspace-config` branch, compare and copy the intended paths into the current clean normal branch. Do not merge unrelated branch histories wholesale, overwrite newer project-owned content, or delete the legacy branch without explicit authorization.
 5. Generate or refresh the workspace files in the working tree and leave them visible in normal Git status. Do not stage or commit them unless the user requested that Git action.
@@ -86,16 +83,12 @@ Default agent-workbench managed project paths:
 
 ```text
 AI_AGENT_GUIDE.md
-AI_AGENT_PROJECT.md
 AGENTS.md
-CLAUDE.md
-GEMINI.md
 .agent-workbench.yaml
 .agent-workbench.lock.json
 .agents/
 .codex/
 .claude/
-.gemini/agent-routing.md
 opencode.json
 ```
 
@@ -117,7 +110,7 @@ The `workspace-config` module identifier and orphan-branch layout are retired. T
 1. Inspect the consumer repository root.
 2. Read `.agent-workbench.yaml` if present. Treat it as human-owned desired configuration only.
 3. Read `.agent-workbench.lock.json` if present. Treat it as an agent-owned provenance/baseline ledger, not as user configuration or a package-manager lock.
-4. Read existing managed files if present, especially `AI_AGENT_GUIDE.md`, to preserve manual blocks.
+4. Inspect `AGENTS.md`, any legacy `AI_AGENT_PROJECT.md`, existing managed files, and manual blocks in `AI_AGENT_GUIDE.md` before writing.
 5. If the repository uses Git, inspect the current branch, local `.git/info/exclude`, `.gitignore`, whether managed paths are tracked on the current branch, and whether a legacy `workspace-config` branch contains content that still needs migration.
 6. Read the workbench source files from the current checkout or from `KiringYJ/agent-workbench` if the user references the repository remotely:
    - `manifest.yaml`
@@ -195,12 +188,12 @@ Write the ledger deterministically so every agent records the same sync the same
 - Timestamps are UTC `YYYY-MM-DDTHH:MM:SSZ`. One sync writes one timestamp to `generatedAt` and to every `lastReconciledAt` it updates.
 - Give every managed record these fields in this order: `id`, `kind`, `scope`, `name`, `sourcePath`, `outputPath`, `sourceChecksum`, `lastAppliedOutputChecksum`, `resourceManifest`, `markerVersion`, `profile` (the selected profile), and `managed` (`true`).
 - `sourceChecksum` is the `sha256:` checksum of the file at `sourcePath` in the resolved source; `lastAppliedOutputChecksum` is that of the output after the sync.
-- `entrypoint` records cover `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md`; `vendor_config` records cover `opencode.json` and `.codex/config.toml`. `AI_AGENT_PROJECT.md` and `.agent-workbench.yaml` get no record.
+- `vendor_config` records cover `opencode.json` and `.codex/config.toml`.
+- `AGENTS.md` and `.agent-workbench.yaml` are project-owned. Create no records for them. Never classify `AGENTS.md` as a removal. After successful project migration in full sync or repair, mark any old `entrypoint:AGENTS.md` record `managed: false` once, preserving its historical checksums. Leave inactive records unchanged.
 
 | Kind | Scope | `id` | `name` | `sourcePath` | `markerVersion` |
 | --- | --- | --- | --- | --- | --- |
 | `guide` | `guide` | `guide:AI_AGENT_GUIDE.md` | `AI_AGENT_GUIDE.md` | `templates/AI_AGENT_GUIDE.md.tpl` | `agent-workbench: managed` |
-| `entrypoint` | `entrypoints` | `entrypoint:<output path>` | output path | its template | `none` |
 | `vendor_config` | `entrypoints` | `vendor_config:<output path>` | output path | its template | `none` |
 | `platform_binding` | `entrypoints` | `platform_binding:<output path>` | output path | its template | `agent-workbench: managed platform-binding` |
 | `portable_prompt` | `portable_prompts` | `portable_prompt:<name>` | registered name | registered path | `agent-workbench: managed portable-prompt` |
@@ -208,9 +201,9 @@ Write the ledger deterministically so every agent records the same sync the same
 
 - `resourceManifest` lists every other file in a registered skill directory (`scripts/`, `references/`, `assets/`), sorted by `path` in byte order, as `path`, `sourceChecksum`, and `lastAppliedOutputChecksum`. For the guide it lists every selected module in resolved order as `sourcePath` and `sourceChecksum`. It is empty for the other kinds.
 - Order managed records by scope (`guide`, `entrypoints`, `portable_prompts`, `portable_skills`), then by `outputPath` in byte order.
-- A record whose artifact stays on disk without being regenerated, such as a deselected target, a kept removal, or a `managed: false` record, stays unchanged after the managed records. Only a confirmed deletion drops a record.
+- After the ownership migration above, keep records for artifacts left on disk without regeneration unchanged after the managed records. This includes retired entrypoints, deselected targets and `managed: false` records. Only a confirmed deletion drops a record.
 - A new `retainedRemovals` entry has `id`, `outputPath`, `status`, `recordedAt`, and `reason`, in this order; keep existing entries as they are.
-- When a sync reconciles a scope, rewrite that scope's records in this form, matching existing records by `outputPath`, so ledgers written by earlier syncs converge.
+- Rewrite only regenerated artifacts in this form, matching existing records by `outputPath`.
 
 ### Legacy capability metadata migration
 
@@ -243,13 +236,13 @@ Do not classify or delete artifacts from inactive scopes. Do not advance inactiv
 Deletion candidates must normalize to repository-relative paths and stay inside the allowed managed outputs:
 
 - `AI_AGENT_GUIDE.md`
-- `CLAUDE.md`
-- `AGENTS.md`
-- `GEMINI.md`
+- `CLAUDE.md` only for a retired managed entrypoint recorded in the ledger with source `templates/CLAUDE.md.tpl`
+- `GEMINI.md` only for a retired managed entrypoint recorded in the ledger with source `templates/GEMINI.md.tpl`
 - `opencode.json`
 - `.codex/config.toml`
 - `.codex/agent-routing.md` when generated by the Codex target
-- `.gemini/agent-routing.md` when generated by the Gemini target
+- `.agents/rules/antigravity-routing.md` when generated by the Antigravity target
+- `.gemini/agent-routing.md` only for a retired managed binding recorded with source `templates/gemini.agent-routing.md.tpl`
 - `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, when generated by the Claude target
 - `.agents/prompts/<registered-prompt>.md`
 - `.agents/skills/<registered-skill>/**`
@@ -292,6 +285,12 @@ Validate the lockfile before using it. If JSON is malformed, required fields are
 
 Rewrite `.agent-workbench.lock.json` only after all selected writes/deletes complete successfully. If sync partially fails, leave the previous ledger intact or write a clearly reported pending/repair note only with user approval.
 
+## Migration to Antigravity
+
+- Before profile resolution in full sync or repair, rename `targets.gemini` to `targets.antigravity` in `.agent-workbench.yaml`, preserving the boolean, including `false`. If both exist, keep the explicit Antigravity value, remove the old key and report any difference. Replace `tools/gemini` with `tools/antigravity` in the module list, keeping only the first occurrence and preserving module order. Leave unrelated settings intact.
+- In narrower modes, resolve these names in memory and report the pending config migration. Do not rewrite config or advance unrelated ledger scopes. Audit is read-only.
+- The old `GEMINI.md` and `.gemini/agent-routing.md` are retired outputs. Never regenerate them. During entrypoint reconciliation, apply the removal rules above and preserve unrecorded files. Verify the new rule first when enabled. Keep the old binding while a retained file imports it. Report any retained `GEMINI.md` because Antigravity can also load it.
+
 ## Profile and module resolution
 
 1. If `.agent-workbench.yaml` is missing, create it from `templates/agent-workbench.yaml.tpl` with `profile: base`, unless the user requested another profile.
@@ -331,21 +330,19 @@ Rules:
 - Do not preserve unmarked manual edits in `AI_AGENT_GUIDE.md`; tell the user that only marked blocks are retained.
 - The result must be idempotent: running sync again with the same inputs should produce the same file.
 
-## AI_AGENT_PROJECT.md
+## Project instructions
 
-- If `AI_AGENT_PROJECT.md` is missing, create it from `templates/AI_AGENT_PROJECT.md.tpl`.
-- If it already exists, never overwrite or rewrite it.
-- This file is the correct place for architecture, build commands, test commands, important paths, domain terms, and project-specific constraints.
+`AGENTS.md` belongs to the project. Never refresh it from a changed template, truncate it, or treat differences from the starter as drift. Inspect it and any legacy `AI_AGENT_PROJECT.md` before updating dependent files. If a previously maintained project file has gone missing, report it for recovery instead of substituting a starter or stale backup.
 
-## Thin entrypoints
+- **New project.** If neither file exists, create `AGENTS.md` from `templates/AGENTS.md.tpl` in full sync, entrypoints-only sync, or repair.
+- **One-time migration.** In full sync or repair, if `AI_AGENT_PROJECT.md` exists and `AGENTS.md` is missing or matches a verified earlier workbench loader template exactly, take the starter prefix before `# Project-Specific Agent Context` and append the complete legacy content verbatim in place of the starter sections. Verify the prefix, the complete original body and a second pass with no changes. A ledger record alone does not prove that a loader is unmodified.
+- **Existing instructions.** Preserve any other `AGENTS.md` byte for byte. A retained original after verified migration is historical. Never append it again, even after project edits. If the two files contain unmerged instructions or the guide reference is missing, report the conflict and leave both intact for a reviewed merge. Keep dependent references and baselines unchanged until resolved.
+- After successful initialization or migration in full sync or repair, set `preserve.project_file` to `AGENTS.md` when absent or set to the legacy filename. Preserve other custom values and report them. In narrower modes report pending migration without rewriting project files or dropping old references.
+- `AI_AGENT_PROJECT.md` is user-owned. Never create, rewrite, or include it in generated cleanup. Report retained copies and any remaining references, including custom loaders. Removing a verified redundant copy requires a separate explicit request.
 
-Create or update these files from templates:
+## Claude Code discovery
 
-- `CLAUDE.md`: thin Claude Code entrypoint using `@AI_AGENT_GUIDE.md` and `@AI_AGENT_PROJECT.md`.
-- `AGENTS.md`: thin Codex/OpenCode/general entrypoint. Do not use `@` imports here.
-- When `targets.gemini: true`, generate `GEMINI.md` with `@AI_AGENT_GUIDE.md`, `@AI_AGENT_PROJECT.md`, and `@./.gemini/agent-routing.md`. Add the routing import only after verifying the managed binding. If it conflicts, leave the import unchanged and report the conflict.
-
-Vendor-specific files must not contain a large duplicated copy of the guide.
+Never generate or overwrite `CLAUDE.md`. When reconciling entrypoints, classify the retired Claude template under the removal rules above. Preserve unrecorded files and require explicit confirmation before deleting a managed copy. When Claude is enabled, report any project `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` that would take precedence over `AGENTS.md` by default and whether it already loads the shared instructions.
 
 ## OpenCode config merge
 
@@ -355,8 +352,7 @@ Ensure `opencode.json` includes:
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
-    "AI_AGENT_GUIDE.md",
-    "AI_AGENT_PROJECT.md"
+    "AI_AGENT_GUIDE.md"
   ]
 }
 ```
@@ -365,8 +361,8 @@ If `opencode.json` exists:
 
 - Parse it as JSON.
 - Preserve unrelated settings.
-- Preserve existing instruction entries.
-- Add `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` if missing.
+- Add `AI_AGENT_GUIDE.md` if missing. OpenCode discovers `AGENTS.md` directly.
+- After verifying project migration, remove the exact legacy `AI_AGENT_PROJECT.md` entry. Preserve all unrelated entries and their order.
 - Add `$schema` only if absent.
 - Keep output formatted with two-space indentation.
 
@@ -394,10 +390,11 @@ If `.codex/config.toml` exists:
 
 - when `targets.claude: true`: `templates/claude.agent-routing.md.tpl` -> `.claude/rules/agent-routing.md`, and each `templates/claude-agents/<name>.md.tpl` -> `.claude/agents/<name>.md`
 - when `targets.codex: true`: `templates/codex.agent-routing.md.tpl` -> `.codex/agent-routing.md`
-- when `targets.gemini: true`: `templates/gemini.agent-routing.md.tpl` -> `.gemini/agent-routing.md`
+- when `targets.antigravity: true`: `templates/antigravity.agent-routing.md.tpl` -> `.agents/rules/antigravity-routing.md`
 
 Rules:
 
+- For Antigravity, keep the YAML frontmatter with `trigger: always_on` first and the managed marker immediately after the frontmatter. Preserve all other workspace rules.
 - Treat `agent-workbench: managed platform-binding` as the overwrite marker. If a destination exists without it, report the conflict instead of overwriting the file.
 - Do not modify other files under `.claude/rules/` or `.claude/agents/`, `.claude/settings*.json`, or user-scope agents, rules, and settings.
 - Treat a binding whose target is disabled as **deselected by local config**; never delete it without explicit user confirmation.
@@ -418,10 +415,10 @@ Rules:
 - Do not delete unregistered local prompts or skills.
 - Do not overwrite files under `.agents/skills/<name>/` that are not part of the registered managed source skill.
 - Prefer real copied directories over symlinks for portability.
-- Do not create vendor-specific mirrors such as `.codex/skills/`, `.gemini/skills/`, or `.opencode/skills/` unless the user explicitly requests them.
+- Do not create vendor-specific mirrors such as `.codex/skills/` or `.opencode/skills/` unless the user explicitly requests them.
 - When `targets.claude: true`, copy every registered managed file in each portable skill directory to `.claude/skills/<name>/` so Claude Code can discover it. For the registered managed source/resource set, the Claude files must be byte-identical to the corresponding `.agents/skills/<name>/` files: do not append adapter prose, change frontmatter, or omit registered resources. Preserve unregistered local files under `.agents/skills/<name>/`, but do not copy them into the generated Claude mirror. Do not install Claude plugins or marketplace entries.
 - After copying, run `skills/sync-agent-workbench/scripts/verify_skill_mirror.rb <workbench-root> <consumer-root> --claude` when the helper is available and the Claude target is enabled. Without Claude, omit `--claude`. Treat any missing or differing registered file, or any unregistered file inside a registered Claude mirror directory, as a failed sync.
-- For Codex, Gemini, and OpenCode, prefer `.agents/skills/<name>/SKILL.md` as the shared generated surface unless the user explicitly requests a vendor-native mirror.
+- For Codex, Antigravity, and OpenCode, prefer `.agents/skills/<name>/SKILL.md` as the shared generated surface unless the user explicitly requests a vendor-native mirror.
 - If the active vendor exposes a compatible built-in or installed implementation, it may be the preferred invocation when available, but still keep the neutral fallback skill available. Record this policy in the canonical skill or prompt instead of a per-vendor adapter file.
 - Treat `agent-workbench: managed portable-prompt` and `agent-workbench: managed portable-skill` as overwrite markers.
 - If a consumer project already has a local `.agents/prompts/<name>.md` or `.agents/skills/<name>/SKILL.md` with unmarked manual edits, replace it only when the file carries an agent-workbench managed marker or when the user requested repair/full overwrite. Otherwise report the conflict.
@@ -436,7 +433,7 @@ End with a concise diff-style summary:
 - Completion evidence: manifest/profile path validation, config parse results, idempotence or repeat-run status, and Git diff/status checks.
 - Files created.
 - Files updated.
-- Files intentionally left unchanged, especially `AI_AGENT_PROJECT.md`.
+- Project instructions initialized, migrated, preserved, or awaiting a merge, and any retained legacy files.
 - Manual blocks preserved.
 - Platform routing bindings generated, skipped, or left in conflict. If this sync created `.claude/rules/` or `.claude/agents/`, tell Claude Code users to start a new session so the binding and tier subagents load.
 - Portable prompts and skills synced or skipped.

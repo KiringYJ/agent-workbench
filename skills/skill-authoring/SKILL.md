@@ -1,6 +1,6 @@
 ---
 name: skill-authoring
-description: Create or update portable Agent Skills under .agents/skills with concise SKILL.md instructions and optional scripts, references, or assets. Use when a user wants skill-creator behavior that works across Codex, Gemini, Claude Code, OpenCode, or other agents without relying on one vendor's built-in creator.
+description: Create or update portable Agent Skills under .agents/skills with concise SKILL.md instructions and optional scripts, references, or assets. Use when a user wants skill-creator behavior that works across Codex, Antigravity, Claude Code, OpenCode, or other agents without relying on one vendor's built-in creator.
 ---
 
 <!-- agent-workbench: managed portable-skill -->

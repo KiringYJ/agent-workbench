@@ -20,7 +20,7 @@ Use this vendor-neutral workflow when the user asks to prepare, create, or descr
 1. Run `git status --short`.
 2. Inspect relevant diffs for all files that might be staged.
 3. Confirm the staged scope is one atomic, logical change; leave unrelated edits unstaged or propose a separate commit.
-4. Run project verification from `AI_AGENT_PROJECT.md` when practical.
+4. Run project verification from `AGENTS.md` when practical.
 5. Stage only intentional files.
 6. Re-run `git status --short` and inspect the staged diff.
 7. Write an intent-oriented Conventional Commit subject:
@@ -50,7 +50,7 @@ Use this vendor-neutral workflow when the user asks to prepare, create, or descr
 feat(agent-workbench): make portable workflows part of every sync
 
 Projects now receive canonical prompts and skills under `.agents/`
-so Claude, Codex, Gemini, and other agents can use the same workflows
+so Claude, Codex, Antigravity, and other agents can use the same workflows
 without marketplace or global setup.
 
 Constraint: Consumer projects must stay vendor-neutral

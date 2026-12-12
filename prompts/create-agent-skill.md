@@ -2,7 +2,7 @@
 
 # Create Agent Skill Prompt
 
-Use this vendor-neutral workflow to create or update a portable Agent Skill that can be adapted for Codex, Gemini, Claude Code, OpenCode, or other agents.
+Use this vendor-neutral workflow to create or update a portable Agent Skill that can be adapted for Codex, Antigravity, Claude Code, OpenCode, or other agents.
 
 ## Canonical Location
 

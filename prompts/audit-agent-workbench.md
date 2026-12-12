@@ -17,31 +17,27 @@ Do not modify files in audit mode. Inspect and report only.
    - Matches byte for byte the file that the current sync prompt's **AI_AGENT_GUIDE.md generation** rules compose from the selected modules and the guide's existing manual blocks, with the workbench manifest, profiles, modules, and template read at the `guide` scope's recorded `resolvedCommit`. A difference that appears only against a newer workbench source means a sync is pending.
    - Reports a mismatch as composition drift and uses the guide's `lastAppliedOutputChecksum` in the ledger to explain it: a matching checksum means the last sync predates or misapplied the composition rules (`WARN`); a different one means the guide was edited afterwards (`FAIL`), so check for unmarked content before a sync discards it.
    - Reports the composition as unverified (`WARN`) when the recorded commit is unavailable, and states whether the guide still matches `lastAppliedOutputChecksum`. Without a ledger record, compares against the current workbench source and reports a mismatch as `WARN`. Reports unbalanced or nested manual-block markers as `FAIL` instead of comparing.
-   - Does not contain obvious unmarked project-specific content that should live in `AI_AGENT_PROJECT.md`.
+   - Does not contain obvious unmarked project-specific content that should live in `AGENTS.md`.
 
-2. `AI_AGENT_PROJECT.md`
-   - Exists, or the repository clearly documents that it is intentionally absent.
-   - Contains project-specific sections for architecture, build commands, test commands, important files, domain terms, and constraints when possible.
+2. `AGENTS.md`
+   - Exists as the project-owned entrypoint, with local architecture, commands, and constraints where applicable. Do not compare project notes against the starter template.
+   - Directs agents to read `AI_AGENT_GUIDE.md` and includes a single `@AI_AGENT_GUIDE.md` import for Claude Code.
 
-3. `CLAUDE.md`
-   - Is a thin entrypoint.
-   - References `@AI_AGENT_GUIDE.md` and `@AI_AGENT_PROJECT.md`.
-   - Does not contain a large duplicated copy of the shared guide.
+3. Project instruction migration
+   - Report pending or conflicting migrations and any remaining imports of `AI_AGENT_PROJECT.md`. Distinguish a retained original from unmerged instructions.
+   - Verify `preserve.project_file` names `AGENTS.md`. Flag an old managed record for ownership migration. Never classify either project file as a generated removal.
 
-4. `AGENTS.md`
-   - Is a thin Codex/OpenCode/general entrypoint.
-   - Tells agents to read `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md`.
-   - Does not rely on `@` imports.
-   - Does not contain a large duplicated copy of the shared guide.
+4. Claude Code instruction discovery (when enabled)
+   - No separate `CLAUDE.md` is required. Classify any retired managed copy under check 11.
+   - Check the working directory and its ancestors for a project `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md`. These take precedence by default. Warn if Claude would miss the shared instructions.
 
-5. `GEMINI.md`
-   - Is a thin entrypoint.
-   - References `@AI_AGENT_GUIDE.md` and `@AI_AGENT_PROJECT.md`.
-   - Does not contain a large duplicated copy of the shared guide.
+5. Antigravity migration
+   - Report `targets.gemini` or `tools/gemini` as pending migration. Resolve them in memory as specified in the sync prompt's **Migration to Antigravity** section.
+   - Classify any old `GEMINI.md` or `.gemini/agent-routing.md` under check 11. Warn about conflicting instructions or broken imports in a retained `GEMINI.md`.
 
 6. `opencode.json`
    - Is valid JSON.
-   - Includes `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` in `instructions`.
+   - Includes `AI_AGENT_GUIDE.md` in `instructions`. OpenCode discovers `AGENTS.md` directly.
    - Preserves unrelated settings.
 
 7. `.codex/config.toml`
@@ -69,7 +65,7 @@ Do not modify files in audit mode. Inspect and report only.
    - `manifest.yaml` registers portable prompts and skills directly, and every registered source exists.
    - `.agents/prompts/` contains the registered portable prompts from the workbench manifest.
    - `.agents/skills/` contains the registered portable skills from the workbench manifest.
-   - Canonical workflow content lives under `.agents/`, not only in Claude/Codex/Gemini/OpenCode-specific folders.
+   - Canonical workflow content lives under `.agents/`, not only in Claude/Codex/Antigravity/OpenCode-specific folders.
    - If the Claude target is enabled, every registered managed file in `.claude/skills/<name>/` is byte-identical to the corresponding `.agents/skills/<name>/` file. Unregistered local files under `.agents/skills/<name>/` are outside mirror parity and remain preserved only in the canonical tree.
    - No per-workflow capability registry or generic vendor adapter note is required for standard skill distribution.
    - No registered portable prompt or skill is a symlink.
@@ -99,7 +95,7 @@ Do not modify files in audit mode. Inspect and report only.
 14. Platform routing bindings
    - When the Claude target is enabled, `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, exist and match their workbench templates byte for byte.
    - When the Codex target is enabled, `.codex/agent-routing.md` exists and matches its workbench template byte for byte.
-   - When the Gemini target is enabled, `.gemini/agent-routing.md` matches its template byte for byte and `GEMINI.md` imports it exactly once with `@./.gemini/agent-routing.md`.
+   - When the Antigravity target is enabled, `.agents/rules/antigravity-routing.md` matches its template byte for byte and starts with YAML frontmatter declaring `trigger: always_on`.
    - The **Skill Model and Reasoning Routing** section of `AI_AGENT_GUIDE.md` names tiers only; runtime model identifiers and effort values appear only in the bindings.
 
 ## Output

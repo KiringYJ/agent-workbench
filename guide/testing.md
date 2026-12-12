@@ -25,4 +25,4 @@ Complete required checks. Broaden or repeat them only after further changes, fai
 
 ## Project Commands and Output
 
-Use `AI_AGENT_PROJECT.md` as the source of truth for build and test commands. If commands are missing, infer conservatively from standard manifests and report the assumption. A successful run has no unexplained warnings, formatter diffs, or stale generated output; report exact commands and summaries for pre-existing failures.
+Use `AGENTS.md` as the source of truth for build and test commands. If commands are missing, infer conservatively from standard manifests and report the assumption. A successful run has no unexplained warnings, formatter diffs, or stale generated output; report exact commands and summaries for pre-existing failures.

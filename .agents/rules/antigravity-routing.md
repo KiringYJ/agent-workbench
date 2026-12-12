@@ -1,10 +1,14 @@
+---
+trigger: always_on
+---
+
 <!-- agent-workbench: managed platform-binding -->
 
-# Gemini Agent Routing
+# Antigravity Agent Routing
 
-`GEMINI.md` imports this binding for Gemini CLI. Classify each stage using
-**Skill Model and Reasoning Routing** in `AI_AGENT_GUIDE.md`. Explicit user
-choices take precedence.
+Apply this rule only in Antigravity. Classify each stage using **Skill Model
+and Reasoning Routing** in `AI_AGENT_GUIDE.md`. Explicit user choices take
+precedence.
 
 ## Tier binding
 
@@ -21,11 +25,10 @@ gaps. Preserve independent reviews and verify mathematical claims separately.
 
 ## Dispatch
 
-Select an eligible child only when its effective model and thinking level
-match the table. [Gemini CLI subagents](https://geminicli.com/docs/core/subagents/)
-can specify a model in frontmatter. Check the host's model configuration
-for the thinking level, including any overrides scoped to that subagent.
-Importing this file alone does not set either parameter.
+Use these pairs as preferences. Verify the effective model and thinking
+level before claiming a match. [Antigravity subagents](https://antigravity.google/docs/subagents/)
+use model tiers such as `inherit`, `flash`, or `pro`. A tier alone does not
+establish either value. This rule does not change the [model selector](https://antigravity.google/docs/models/).
 
 Keep the active parent and project settings unchanged. If a pair is unavailable
 or cannot be verified, follow the shared guide's fallback and report the

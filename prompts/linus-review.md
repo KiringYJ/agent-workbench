@@ -24,7 +24,7 @@ Treat cleverness, abstraction, and configurability as liabilities until proven n
 
 ## Process
 
-1. Read `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` if present.
+1. Read `AGENTS.md` and the generated guide it points to, if present.
 2. Identify the review target:
    - current working tree diff,
    - staged diff,

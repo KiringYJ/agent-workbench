@@ -14,7 +14,7 @@ targets:
   guide: true
   claude: true
   codex: true
-  gemini: true
+  antigravity: true
   opencode: true
   portable_prompts: true
   portable_skills: true

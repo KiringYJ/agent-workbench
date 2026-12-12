@@ -11,7 +11,7 @@ tests/test_normalize.py
 
 ## Workflow
 
-Typical verification, adjusted by `AI_AGENT_PROJECT.md`, is:
+Typical verification, adjusted by `AGENTS.md`, is:
 
 ```bash
 uv run ruff check .

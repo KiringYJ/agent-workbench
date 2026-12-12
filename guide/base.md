@@ -2,11 +2,11 @@
 
 ## Purpose
 
-This vendor-neutral baseline is generated as `AI_AGENT_GUIDE.md`. Vendor entrypoints should only load or point to it and to the manually maintained `AI_AGENT_PROJECT.md`.
+This vendor-neutral baseline is generated as `AI_AGENT_GUIDE.md`. Keep project-specific instructions in the project-owned `AGENTS.md`, which points to this guide.
 
 ## Language Policy
 
-All artifacts committed to a repository must be written in English: code, comments, documentation, commit messages, configuration, and generated examples. Conversation with a user may use any language, but repository content should stay in English unless the project explicitly documents a different policy in `AI_AGENT_PROJECT.md`.
+All artifacts committed to a repository must be written in English: code, comments, documentation, commit messages, configuration, and generated examples. Conversation with a user may use any language, but repository content should stay in English unless the project explicitly documents a different policy in `AGENTS.md`.
 
 ## Operating Principles
 
@@ -19,10 +19,10 @@ All artifacts committed to a repository must be written in English: code, commen
 
 ## Standard Work Loop
 
-1. Read the relevant instructions: `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` if present.
+1. Read `AGENTS.md` and follow its pointer to `AI_AGENT_GUIDE.md`.
 2. Inspect the current implementation and relevant working-tree state.
 3. For non-trivial work, state or internally maintain a short plan covering scope, verification, and risk.
-4. Make the minimal change and run the checks documented in `AI_AGENT_PROJECT.md`.
+4. Make the minimal change and run the checks documented in `AGENTS.md`.
 5. Review the diff for accidental edits, secrets, generated noise, and stale documentation.
 6. Report changed files, verification evidence, and any remaining risks.
 

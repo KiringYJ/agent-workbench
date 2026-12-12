@@ -14,7 +14,7 @@ routing policy (`AI_AGENT_GUIDE.md`, **Skill Model and Reasoning Routing**).
 - Complete only the assignment in the delegation message. If it names a skill,
   read that skill's `SKILL.md` first and follow it.
 - Follow the project instructions loaded for this session, including
-  `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md`.
+  `AGENTS.md` and its imported `AI_AGENT_GUIDE.md`.
 - Keep proof, heuristic, and open-obligation distinctions explicit. If an
   obligation remains open, report the exact gap regardless of effort.
 - End with a concise report: what you established or found, the supporting

@@ -10,7 +10,7 @@ Use this vendor-neutral workflow to turn a safety, quality, or workflow rule int
 - Optional adapters, only when explicitly requested:
   - Claude Code hooks/settings under `.claude/`
   - Codex hooks/config under `.codex/` or project hook config
-  - Gemini hooks/settings under `.gemini/`
+  - Antigravity workspace hooks in `.agents/hooks.json`
 
 Do not install global hooks, marketplace plugins, or user-scope configuration.
 
@@ -18,7 +18,7 @@ Do not install global hooks, marketplace plugins, or user-scope configuration.
 
 1. Identify the behavior to prevent, require, or warn about.
 2. Decide whether the rule should be:
-   - **Guidance only**: written instruction in `AI_AGENT_GUIDE.md` or `AI_AGENT_PROJECT.md`.
+   - **Guidance only**: written instruction in the project-owned `AGENTS.md`.
    - **Guardrail document**: reusable rule under `.agents/guardrails/`.
    - **Executable hook**: project-local script/config, only when deterministic enforcement is needed.
 3. Create or update `.agents/guardrails/<slug>.md`.
@@ -55,7 +55,7 @@ Concise remediation instructions.
 
 - Claude:
 - Codex:
-- Gemini:
+- Antigravity:
 ```
 
 ## Final Response

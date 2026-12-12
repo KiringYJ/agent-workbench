@@ -52,7 +52,7 @@ Follow the project’s existing TypeScript conventions first. If no convention i
 
 ## Workflow
 
-Typical verification, adjusted by `AI_AGENT_PROJECT.md`, is:
+Typical verification, adjusted by `AGENTS.md`, is:
 
 ```bash
 npm run typecheck

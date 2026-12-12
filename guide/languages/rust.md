@@ -6,7 +6,7 @@ Use Rust-standard `snake_case` for modules and file names. The abbreviation `cli
 
 ## Workflow
 
-Typical verification, adjusted by `AI_AGENT_PROJECT.md`, is:
+Typical verification, adjusted by `AGENTS.md`, is:
 
 ```bash
 cargo fmt --all --check

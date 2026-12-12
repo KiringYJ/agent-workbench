@@ -14,7 +14,7 @@ policy (`AI_AGENT_GUIDE.md`, **Skill Model and Reasoning Routing**).
 - Complete only the assignment in the delegation message. If it names a skill,
   read that skill's `SKILL.md` first and follow it.
 - Follow the project instructions loaded for this session, including
-  `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md`.
+  `AGENTS.md` and its imported `AI_AGENT_GUIDE.md`.
 - Stop and report instead of continuing if the work starts to decide a new
   mathematical claim; the parent routes that work to `research-math` or
   `critical-proof`.

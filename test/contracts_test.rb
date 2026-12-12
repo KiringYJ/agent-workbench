@@ -30,7 +30,7 @@ class WorkbenchContractsTest < Minitest::Test
 
     # AI Agent Guide
 
-    This file is generated from `agent-workbench` modules. Re-run the sync prompt to update it. Keep project-specific details in `AI_AGENT_PROJECT.md`.
+    This file is generated from `agent-workbench` modules. Re-run the sync prompt to update it. Keep project-specific details in `AGENTS.md`.
   HEADER
   MODULE_SEPARATOR = "\n\n---\n\n"
   MANUAL_NOTES_HEADING = "## Preserved Manual Notes\n\n"
@@ -46,7 +46,6 @@ class WorkbenchContractsTest < Minitest::Test
   LEDGER_SCOPES = %w[guide entrypoints portable_prompts portable_skills].freeze
   LEDGER_KIND_SCOPES = {
     "guide" => "guide",
-    "entrypoint" => "entrypoints",
     "vendor_config" => "entrypoints",
     "platform_binding" => "entrypoints",
     "portable_prompt" => "portable_prompts",
@@ -54,7 +53,6 @@ class WorkbenchContractsTest < Minitest::Test
   }.freeze
   LEDGER_ID_PATTERNS = {
     "guide" => "guide:AI_AGENT_GUIDE.md",
-    "entrypoint" => "entrypoint:<output path>",
     "vendor_config" => "vendor_config:<output path>",
     "platform_binding" => "platform_binding:<output path>",
     "portable_prompt" => "portable_prompt:<name>",
@@ -77,13 +75,13 @@ class WorkbenchContractsTest < Minitest::Test
   DELIVERY_MODES = ["Bounded child", "Leader workflow", "Parent-bound tool"].freeze
   SKILL_TABLE_HEADER = "| Exact skill or explicit alias group | Tier | Delivery | Stage or escalation |"
   CODEX_BINDING = "templates/codex.agent-routing.md.tpl"
-  GEMINI_BINDING = "templates/gemini.agent-routing.md.tpl"
+  ANTIGRAVITY_BINDING = "templates/antigravity.agent-routing.md.tpl"
   CLAUDE_BINDING = "templates/claude.agent-routing.md.tpl"
   CLAUDE_TIER_AGENTS = "templates/claude-agents"
   PLATFORM_BINDINGS = {
     ".claude/rules/agent-routing.md" => CLAUDE_BINDING,
     ".codex/agent-routing.md" => CODEX_BINDING,
-    ".gemini/agent-routing.md" => GEMINI_BINDING
+    ".agents/rules/antigravity-routing.md" => ANTIGRAVITY_BINDING
   }.freeze
   CODEX_TIER_BINDING = {
     "peripheral" => ["gpt-6.1-terra", "low"],
@@ -182,19 +180,28 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal rendered, render_guide("base", rendered.scan(MANUAL_BLOCK))
   end
 
-  def test_entrypoints_remain_thin_and_match_templates
-    {
-      "AGENTS.md" => "templates/AGENTS.md.tpl",
-      "CLAUDE.md" => "templates/CLAUDE.md.tpl",
-      "GEMINI.md" => "templates/GEMINI.md.tpl",
-      "opencode.json" => "templates/opencode.json.tpl"
-    }.each do |output, template|
-      content = (ROOT / output).read
-      assert_equal (ROOT / template).read, content
-      assert_operator content.lines.length, :<=, 16, "#{output} is no longer a thin entrypoint"
-      assert_includes content, "AI_AGENT_GUIDE.md"
-      assert_includes content, "AI_AGENT_PROJECT.md"
+  def test_project_instructions_share_only_the_guide_reference_with_the_starter
+    %w[CLAUDE.md GEMINI.md AI_AGENT_PROJECT.md templates/AI_AGENT_PROJECT.md.tpl].each do |retired|
+      refute_path_exists ROOT / retired
     end
+    starter = (ROOT / MANIFEST.fetch("templates").fetch("agents").fetch("path")).read
+    project = (ROOT / "AGENTS.md").read
+    refute_equal starter, project
+    [starter, project].each do |content|
+      imports, instructions = content.lines.map(&:strip).partition { |line| line.start_with?("@") }
+      assert_equal %w[@AI_AGENT_GUIDE.md], imports
+      assert_includes instructions.join(" "), "AI_AGENT_GUIDE.md"
+      refute_includes content, "AI_AGENT_PROJECT.md"
+    end
+    refute_empty markdown_section(project, "## Test Commands").strip
+    assert_empty markdown_section(starter, "## Test Commands").strip
+    assert_equal 1, starter.lines.count { |line| line.chomp == "# Project-Specific Agent Context" }
+  end
+
+  def test_all_profiles_and_platform_bindings_use_the_current_project_file
+    paths = MANIFEST.fetch("modules").values.map { |entry| entry.fetch("path") }
+    paths.concat(PLATFORM_BINDINGS.values).concat(Dir["templates/claude-agents/*.tpl", base: ROOT])
+    paths.each { |path| refute_includes (ROOT / path).read, "AI_AGENT_PROJECT.md", path }
   end
 
   def test_core_execution_and_reporting_contracts_remain_canonical
@@ -210,12 +217,18 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal (ROOT / "templates/codex.config.toml.tpl").read, (ROOT / ".codex/config.toml").read
 
     config = YAML.safe_load_file(ROOT / ".agent-workbench.yaml")
+    assert_equal "AGENTS.md", config.dig("preserve", "project_file")
     assert_equal "base", config.fetch("profile")
+    assert_equal YAML.safe_load_file(ROOT / "profiles/base.yaml").fetch("targets"), config.fetch("targets")
+    assert_equal true, config.dig("targets", "antigravity")
+    refute_includes config.fetch("targets"), "gemini"
     assert_equal PROFILE_MODULES.fetch("base"), config.fetch("modules")
   end
 
   def test_json_and_toml_templates_parse
-    JSON.parse((ROOT / "templates/opencode.json.tpl").read)
+    opencode = (ROOT / MANIFEST.dig("templates", "opencode", "path")).read
+    assert_equal opencode, (ROOT / "opencode.json").read
+    assert_equal ["AI_AGENT_GUIDE.md"], JSON.parse(opencode).fetch("instructions")
 
     _output, error, status = Open3.capture3(
       "python",
@@ -248,7 +261,7 @@ class WorkbenchContractsTest < Minitest::Test
     assert_includes bindings.fetch("Claude Code"), "`.claude/rules/agent-routing.md`"
     assert_includes bindings.fetch("Claude Code"), "`.claude/agents/`"
     assert_includes bindings.fetch("Codex"), "`.codex/agent-routing.md`"
-    assert_includes bindings.fetch("Gemini CLI"), "`.gemini/agent-routing.md`"
+    assert_includes bindings.fetch("Antigravity"), "`.agents/rules/antigravity-routing.md`"
   end
 
   def test_shared_skill_assignments_cover_exactly_the_portable_skills
@@ -292,10 +305,11 @@ class WorkbenchContractsTest < Minitest::Test
     ].sort, choices.sort
   end
 
-  def test_gemini_entrypoint_loads_the_five_model_and_thinking_level_pairs
-    imports = (ROOT / "GEMINI.md").read.lines.map(&:strip).grep(/^@/)
-    assert_equal ["@AI_AGENT_GUIDE.md", "@AI_AGENT_PROJECT.md", "@./.gemini/agent-routing.md"], imports
-    binding = (ROOT / imports.last.delete_prefix("@")).read
+  def test_antigravity_rule_is_always_on_and_maps_all_five_tiers
+    binding = (ROOT / ".agents/rules/antigravity-routing.md").read
+    frontmatter = binding.match(/\A---\n(.*?)\n---\n/m)
+    refute_nil frontmatter
+    assert_equal "always_on", YAML.safe_load(frontmatter[1]).fetch("trigger")
     rows = markdown_table(binding, "| Tier | Model | Thinking level |")
     assert_equal TIERS, rows.map { |row| row.first.delete("`") }
     mapping = rows.to_h do |tier, *pair|
@@ -367,8 +381,17 @@ class WorkbenchContractsTest < Minitest::Test
         assert_includes section, path, "#{name} omits #{path}"
       end
     end
+    %w[AGENTS.md AI_AGENT_PROJECT.md].each do |project_file|
+      refute_includes allowlists.fetch("sync deletion scope"), "`#{project_file}`"
+    end
+    %w[CLAUDE.md GEMINI.md .gemini/agent-routing.md].each do |retired|
+      assert_includes allowlists.fetch("sync deletion scope"), "`#{retired}`"
+      ["sync write allowlist", "repair allowlist", "guide allowlist"].each do |name|
+        refute_includes allowlists.fetch(name), "`#{retired}`", "#{name} still permits writing #{retired}"
+      end
+    end
     bindings = markdown_section(sync, "## Platform routing bindings")
-    %w[targets.claude targets.codex targets.gemini].each { |target| assert_includes bindings, "`#{target}: true`" }
+    %w[targets.claude targets.codex targets.antigravity].each { |target| assert_includes bindings, "`#{target}: true`" }
   end
 
   def test_platform_bindings_at_the_root_match_their_templates
@@ -390,7 +413,7 @@ class WorkbenchContractsTest < Minitest::Test
       "`templates/claude.agent-routing.md.tpl` -> `.claude/rules/agent-routing.md`",
       "`templates/claude-agents/<name>.md.tpl` -> `.claude/agents/<name>.md`",
       "`templates/codex.agent-routing.md.tpl` -> `.codex/agent-routing.md`",
-      "`templates/gemini.agent-routing.md.tpl` -> `.gemini/agent-routing.md`",
+      "`templates/antigravity.agent-routing.md.tpl` -> `.agents/rules/antigravity-routing.md`",
       "agent-workbench: managed platform-binding",
       "`platform_binding`"
     ].each { |fragment| assert_includes sync, fragment }
@@ -399,7 +422,7 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal CLAUDE_BINDING, registered.fetch("claude_routing")
     assert_equal CLAUDE_TIER_AGENTS, registered.fetch("claude_tier_agents")
     assert_equal CODEX_BINDING, registered.fetch("codex_routing")
-    assert_equal GEMINI_BINDING, registered.fetch("gemini_routing")
+    assert_equal ANTIGRAVITY_BINDING, registered.fetch("antigravity_routing")
   end
 
   def test_sync_prompt_pins_ledger_record_conventions
@@ -420,9 +443,8 @@ class WorkbenchContractsTest < Minitest::Test
     LEDGER_KIND_SCOPES.each { |kind, scope| assert_equal "`#{scope}`", rows.fetch(kind).fetch(1) }
     assert_equal "`AI_AGENT_GUIDE.md`", rows.fetch("guide").fetch(3)
     assert_equal "`#{MANIFEST.dig("templates", "guide", "path")}`", rows.fetch("guide").fetch(4)
-    entrypoints, vendor_configs = conventions[/^- `entrypoint` records cover (.*)$/, 1].split("`vendor_config` records cover")
-    %w[CLAUDE.md AGENTS.md GEMINI.md].each { |path| assert_includes entrypoints, "`#{path}`" }
-    %w[opencode.json .codex/config.toml].each { |path| assert_includes vendor_configs, "`#{path}`" }
+    vendor_configs = conventions[/^- `vendor_config` records cover (.*)$/, 1]
+    assert_equal %w[.codex/config.toml opencode.json], vendor_configs.scan(/`([^`]+)`/).flatten.sort
     removal_fields = conventions[/^- A new `retainedRemovals` entry has (.*)$/, 1].scan(/`([^`]+)`/).flatten
     assert_equal %w[id outputPath status recordedAt reason], removal_fields
     LEDGER_ID_PATTERNS.each { |kind, pattern| assert_includes rows.fetch(kind).fetch(2), "`#{pattern}`" }
@@ -430,7 +452,6 @@ class WorkbenchContractsTest < Minitest::Test
 
     sources = {
       "guide" => [MANIFEST.dig("templates", "guide", "path")],
-      "entrypoint" => %w[claude agents gemini].map { |key| MANIFEST.dig("templates", key, "path") },
       "vendor_config" => %w[opencode codex].map { |key| MANIFEST.dig("templates", key, "path") },
       "platform_binding" => PLATFORM_BINDINGS.values +
         Dir[ROOT / CLAUDE_TIER_AGENTS / "*.md.tpl"].map { |path| "#{CLAUDE_TIER_AGENTS}/#{File.basename(path)}" },
@@ -558,9 +579,11 @@ class WorkbenchContractsTest < Minitest::Test
       end
 
       artifacts = migrated.fetch("installedArtifacts").to_h { |artifact| [artifact.fetch("id"), artifact] }
-      entrypoint = artifacts.fetch("entrypoint:AGENTS.md")
-      assert_equal "entrypoints", entrypoint.fetch("scope")
-      assert_equal "sha256:#{'a' * 64}", entrypoint.fetch("sourceChecksum")
+      %w[AGENTS.md CLAUDE.md GEMINI.md].each do |path|
+        legacy = original.fetch("installedArtifacts").find { |record| record["outputPath"] == path }
+        assert_equal legacy.except("vendor"), artifacts.fetch("entrypoint:#{path}")
+        refute_path_exists consumer / path
+      end
 
       prompt = artifacts.fetch("portable_prompt:create-agent-skill")
       prompt_checksum = sha256(FIXTURE_WORKBENCH / "prompts/create-agent-skill.md")
@@ -679,8 +702,8 @@ class WorkbenchContractsTest < Minitest::Test
 
       duplicate_id = JSON.parse(JSON.generate(original))
       duplicate_id.fetch("installedArtifacts") << entrypoint.merge(
-        "sourcePath" => "templates/CLAUDE.md.tpl",
-        "outputPath" => "CLAUDE.md"
+        "sourcePath" => "templates/opencode.json.tpl",
+        "outputPath" => "opencode.json"
       )
       error = assert_raises(AgentWorkbench::LockfileMigrationError) do
         migrate_fixture(duplicate_id, manifest, consumer)
@@ -796,8 +819,9 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def test_real_vendor_loader_templates_remain_registered
-    expected = %w[agents claude codex gemini opencode]
-    assert expected.all? { |name| MANIFEST.fetch("templates").key?(name) }
+    templates = MANIFEST.fetch("templates")
+    %w[agents codex opencode].each { |key| assert_includes templates, key }
+    %w[project claude gemini gemini_routing].each { |key| refute_includes templates, key }
   end
 
   def test_sync_contract_preserves_safety_and_state_boundaries

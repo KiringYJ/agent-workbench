@@ -1,8 +1,6 @@
 # Claude Code Notes
 
-Claude Code can load files from `CLAUDE.md` with `@AI_AGENT_GUIDE.md` and `@AI_AGENT_PROJECT.md` references. In this workbench, `CLAUDE.md` is intentionally thin and should not duplicate the canonical guide.
-
-Claude Code v2.1.277 and later can also read `AGENTS.md` directly, but by default only when no `CLAUDE.md` or `CLAUDE.local.md` exists, and the workbench `AGENTS.md` asks agents in prose to read the guide instead of importing it. Keep the generated `CLAUDE.md` so every Claude Code version and instruction-file setting loads the guide.
+[Claude Code v2.1.277 and later](https://code.claude.com/docs/en/memory#agentsmd) can read the shared `AGENTS.md` directly. By default, a project `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the working directory or an ancestor takes precedence. If you maintain a separate Claude entrypoint, include `@AGENTS.md` there to keep the shared instructions in effect.
 
 Claude Code discovers project skills under `.claude/skills/` and does not load instructions or discover skills from `.agents/`. When the Claude target is enabled, mirror each registered canonical skill directory into `.claude/skills/` without changing its contents. Treat the mirror as generated output.
 

@@ -9,14 +9,11 @@ Repair missing or malformed agent-workbench instruction files in a consumer repo
 You may create or repair only:
 
 - `AI_AGENT_GUIDE.md`
-- `AI_AGENT_PROJECT.md` if missing
-- `CLAUDE.md`
-- `AGENTS.md`
-- `GEMINI.md`
+- `AGENTS.md` only for initialization or one-time migration
 - `opencode.json`
 - `.codex/config.toml`
 - `.codex/agent-routing.md` when `targets.codex: true`
-- `.gemini/agent-routing.md` when `targets.gemini: true`
+- `.agents/rules/antigravity-routing.md` when `targets.antigravity: true`
 - `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, when `targets.claude: true`
 - `.agent-workbench.yaml`
 - `.agent-workbench.lock.json`
@@ -32,25 +29,25 @@ Do not create or refresh a separate workspace configuration branch. Do not stage
 
 ## Repair process
 
-1. Inspect the repository and current instruction files.
+1. Inspect the repository and current instruction files. Resolve any conflicts under the sync prompt's **Project instructions** section before changing dependent files.
 2. Read `.agent-workbench.yaml`; if missing or unusable, recreate it from `templates/agent-workbench.yaml.tpl` using `profile: base` unless the user requested another profile. Keep it as human-owned desired configuration only. If it selects the retired `workspace-config` module, replace that identifier with `repository-workspace`; there is no compatibility alias.
-3. Resolve profile and modules using `manifest.yaml` and `profiles/*.yaml`.
+3. Apply the sync prompt's **Migration to Antigravity** configuration rules, then resolve profile and modules using `manifest.yaml` and `profiles/*.yaml`.
 4. Recreate `AI_AGENT_GUIDE.md` from the selected modules and existing manual blocks, composed as the sync prompt's **AI_AGENT_GUIDE.md generation** section specifies.
 5. Preserve every existing `AI_AGENT_GUIDE.md` manual block exactly, markers included:
    - `<!-- agent-workbench:manual-begin -->`
    - `<!-- agent-workbench:manual-end -->`
-6. Create `AI_AGENT_PROJECT.md` only if missing. If it exists, do not rewrite it.
-7. Recreate thin `CLAUDE.md` and `AGENTS.md` from templates if missing or bloated. Handle `GEMINI.md` with its binding in step 10.
+6. Initialize or migrate `AGENTS.md` only as specified under **Project instructions**. Keep existing project notes intact and never recreate `AI_AGENT_PROJECT.md`.
+7. Preserve and report existing `CLAUDE.md`, `GEMINI.md`, and `.gemini/agent-routing.md`. Never recreate them.
 8. Merge `opencode.json` conservatively:
    - Preserve unrelated settings.
-   - Add `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` to `instructions`.
+   - Apply **OpenCode config merge** from the sync prompt. Keep the old instruction path until the project notes have migrated.
    - Add `$schema` only if absent.
 9. Merge `.codex/config.toml` conservatively:
    - Preserve unrelated settings and comments when practical.
    - Add `project_doc_max_bytes = 65536` only if absent.
 10. Repair platform routing bindings for enabled targets:
    - Recreate missing bindings from their templates, as the sync prompt describes.
-   - After verifying the enabled Gemini binding, recreate a missing or bloated `GEMINI.md` from its template or restore just the missing `@./.gemini/agent-routing.md` import.
+   - Verify the Antigravity rule starts with YAML frontmatter declaring `trigger: always_on`.
    - Replace an existing binding only when it carries the `agent-workbench: managed platform-binding` marker; report unmarked files as conflicts.
 11. Repair `.agent-workbench.lock.json` provenance ledger:
    - If missing in a repo that has generated workbench artifacts, run the same legacy infer-and-warn classification used by sync before rebuilding the baseline.

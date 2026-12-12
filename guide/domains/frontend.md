@@ -2,12 +2,12 @@
 
 ## Scope and Local Conventions
 
-- Read the package manifest, lockfile, framework configuration, and `AI_AGENT_PROJECT.md` before choosing commands or UI patterns.
+- Read the package manifest, lockfile, framework configuration, and `AGENTS.md` before choosing commands or UI patterns.
 - Use the package manager selected by the existing lockfile. Do not switch package managers, repair dependencies implicitly, or allow a fallback runner to install packages without an explicit project decision.
 - Inspect the target component and its nearest visual peers before designing a material UI change. Reuse the project's established hierarchy, spacing, density, typography, surfaces, actions, and scrolling behavior.
 - Treat the project's design system and component library as the primary UI vocabulary. Prefer existing components and tokens over a parallel hand-written visual system.
 - Avoid unnecessary secondary labels and descriptions. Let the layout do the explaining.
-- Keep repository-specific rules in `AI_AGENT_PROJECT.md`, including exact validation commands, authoritative device-capability signals, expensive opt-in browser gates, and local service ports.
+- Keep repository-specific rules in `AGENTS.md`, including exact validation commands, authoritative device-capability signals, expensive opt-in browser gates, and local service ports.
 
 ## Component and Markup Discipline
 
@@ -54,4 +54,4 @@ Choose the smallest checks that prove the requested behavior, using commands doc
 
 When an overlay is theme-aware, open it in each theme and also change the global theme while it remains open. Verify the overlay surface itself, not only the dimmed page behind it.
 
-Treat expensive performance traces, repeated browser matrices, trusted input injection, and specialized visual gates as project-owned opt-in checks unless the user or `AI_AGENT_PROJECT.md` requires them for the current task. Report an intentionally omitted opt-in gate as a scope boundary, not as an unexplained validation failure.
+Treat expensive performance traces, repeated browser matrices, trusted input injection, and specialized visual gates as project-owned opt-in checks unless the user or `AGENTS.md` requires them for the current task. Report an intentionally omitted opt-in gate as a scope boundary, not as an unexplained validation failure.

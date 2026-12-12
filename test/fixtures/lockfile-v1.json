@@ -53,6 +53,32 @@
       "managed": true
     },
     {
+      "id": "entrypoint:CLAUDE.md",
+      "kind": "entrypoint",
+      "scope": "entrypoints",
+      "name": "claude",
+      "sourcePath": "templates/CLAUDE.md.tpl",
+      "outputPath": "CLAUDE.md",
+      "sourceChecksum": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "lastAppliedOutputChecksum": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "vendor": "claude",
+      "profile": "base",
+      "managed": true
+    },
+    {
+      "id": "entrypoint:GEMINI.md",
+      "kind": "entrypoint",
+      "scope": "entrypoints",
+      "name": "gemini",
+      "sourcePath": "templates/GEMINI.md.tpl",
+      "outputPath": "GEMINI.md",
+      "sourceChecksum": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "lastAppliedOutputChecksum": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "vendor": "gemini",
+      "profile": "base",
+      "managed": true
+    },
+    {
       "id": "portable_prompt:create-agent-skill",
       "kind": "portable_prompt",
       "scope": "portable_prompts",

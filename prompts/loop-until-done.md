@@ -12,13 +12,13 @@ Determine these values from the user request or choose safe defaults:
 - **Completion criteria**: observable facts that prove the work is done.
 - **Root-cause claim**: for bug fixes, the causal mechanism proven by inspection, reproduction, tests, or other evidence.
 - **Maximum iterations**: default to 5 unless the user specified another limit.
-- **Verification commands**: use `AI_AGENT_PROJECT.md` first; otherwise infer conservatively.
+- **Verification commands**: use `AGENTS.md` first; otherwise infer conservatively.
 
 ## Loop Protocol
 
 For each iteration:
 
-1. Read `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` if present.
+1. Read `AGENTS.md` and the generated guide it points to, if present.
 2. Inspect the current repository state before editing.
 3. Maintain a short task checklist in the conversation or in a project-local scratch file only if useful.
 4. For bug fixes or unexplained failures, reproduce or precisely characterize the problem, form a root-cause hypothesis, and test or justify it. Do not implement a solution until the root cause is proven with complete confidence; if confidence remains incomplete, continue diagnosis or report the uncertainty instead of shipping an "it just worked" workaround.

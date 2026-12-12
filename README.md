@@ -2,7 +2,7 @@
 
 `agent-workbench` reproducibly assembles AI coding-agent policy for different kinds of projects from reusable modules and composable profiles.
 
-It publishes one shared guide and standard Agent Skills for Claude Code, Codex, Gemini, OpenCode, and other agents, with only the small loader or discovery shims each runtime actually needs.
+It publishes one shared guide and standard Agent Skills for Claude Code, Codex, Antigravity, OpenCode, and other agents, with only the small loader or discovery shims each runtime actually needs.
 
 > Historical note: this repository may still appear as `claude-workbench` in some checkouts, but the project is now vendor-neutral.
 
@@ -11,11 +11,10 @@ It publishes one shared guide and standard Agent Skills for Claude Code, Codex, 
 A sync creates a small set of agent instruction files in your project:
 
 - `AI_AGENT_GUIDE.md` — shared generated guidance for agents.
-- `AI_AGENT_PROJECT.md` — your manually maintained project-specific notes.
-- `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md` — thin entrypoints for vendor tools.
+- `AGENTS.md` — your project instructions and the shared entrypoint for Codex, Claude Code, [Antigravity](https://antigravity.google/docs/customization-discovery/), OpenCode, and other compatible agents.
 - Project-scoped prompts and canonical Agent Skills under `.agents/`.
-- Generated `.claude/skills/` discovery mirrors when the Claude target is enabled; Codex, Gemini, and OpenCode use `.agents/skills/` directly.
-- Platform routing bindings that map the guide's five workload tiers to each runtime's models and effort levels: `.claude/rules/agent-routing.md` with tier subagents in `.claude/agents/` for Claude Code, `.codex/agent-routing.md` for Codex, and `.gemini/agent-routing.md` imported by `GEMINI.md` for Gemini CLI.
+- Generated `.claude/skills/` discovery mirrors when the Claude target is enabled; Codex, Antigravity, and OpenCode use `.agents/skills/` directly.
+- Platform routing bindings that map the guide's five workload tiers to each runtime's models and effort levels: `.claude/rules/agent-routing.md` with tier subagents in `.claude/agents/` for Claude Code, `.codex/agent-routing.md` for Codex, and `.agents/rules/antigravity-routing.md` for Antigravity.
 - `.agent-workbench.lock.json` — an agent-owned provenance ledger that records the last successful sync baseline.
 
 By default, those files are repository-tracked project configuration. Keep them in normal branch history so a clone receives the complete workspace and `main` remains the single source of truth for both product code and shared agent/editor setup.
@@ -57,7 +56,7 @@ The agent will choose from these profiles based on the project:
 
 Profiles are convenience compositions of independently registered modules. A non-Vue browser UI can select `frontend`, a Vue project without Vuetify can select `vue`, and only a project that actually uses Vuetify should select `vue-vuetify` or explicitly add the `frameworks/vuetify` module in `.agent-workbench.yaml`.
 
-Install is the first sync: the same workflow creates missing files, writes `.agent-workbench.yaml` as human-owned desired configuration, and writes `.agent-workbench.lock.json` as the agent-owned sync baseline. After the first sync, fill in `AI_AGENT_PROJECT.md` with your project's architecture, build commands, test commands, important files, domain terms, and project-specific constraints.
+Install is the first sync: the same workflow creates missing files, writes `.agent-workbench.yaml` as human-owned desired configuration, and writes `.agent-workbench.lock.json` as the agent-owned sync baseline. After the first sync, fill in `AGENTS.md` with your project's architecture, build commands, test commands, important files, domain terms, and project-specific constraints.
 
 ## Common tasks
 
@@ -70,16 +69,22 @@ After sync, ask the agent to use `integrate-chatgpt-conversation` with your conv
 After syncing portable skills, use [openai-api-credits](skills/openai-api-credits/SKILL.md)
 for bounded work through the Responses API. Configure `CODEX_API_KEY` in the
 project's locally Git-ignored `.env`. To use the runner by default for eligible
-tasks, opt in from `AI_AGENT_PROJECT.md`.
+tasks, opt in from `AGENTS.md`.
 
 ### Update an already-synced project
+
+Run the current upstream full sync once to migrate `AI_AGENT_PROJECT.md` into `AGENTS.md`. Sync preserves the original file until you approve its removal. If both files contain custom instructions, sync reports the overlap for review. Future syncs leave your `AGENTS.md` intact.
+
+Google support now targets Antigravity. Full sync renames `targets.gemini` to `targets.antigravity`, preserving an explicit opt-out. Review any old `GEMINI.md` and `.gemini/agent-routing.md` before approving removal. Antigravity can still read an existing `GEMINI.md` alongside `AGENTS.md`.
+
+[Claude Code v2.1.277 and later](https://code.claude.com/docs/en/memory#agentsmd) can load `AGENTS.md` directly. Sync no longer creates `CLAUDE.md`. If sync identifies an old generated copy, review it before approving removal. A project `CLAUDE.md`, `.claude/CLAUDE.md`, or `CLAUDE.local.md` in the working directory or an ancestor takes precedence by default. Keep custom instructions and import `@AGENTS.md` there if needed.
 
 ```text
 Follow the agent-workbench sync prompt at:
 https://raw.githubusercontent.com/KiringYJ/agent-workbench/main/prompts/sync-agent-workbench.md
 
 Run a full sync using the existing .agent-workbench.yaml profile.
-Preserve AI_AGENT_PROJECT.md and marked manual blocks.
+Preserve project instructions and marked manual blocks.
 Use .agent-workbench.lock.json to detect upstream-removed managed artifacts and ask before deleting anything.
 Do not modify application source code.
 ```
@@ -111,13 +116,13 @@ Sync is intentionally narrow. It may update agent instruction files, project-sco
 
 In Git repositories, sync should keep managed workspace paths visible to normal Git status and version them, including `.agent-workbench.lock.json`, in the repository's ordinary branch history. It should remove exact stale ignore entries left by the retired orphan-branch workflow, especially entries in `.git/info/exclude`, but it must not stage, commit, or push unless the user requested that Git action.
 
-`AI_AGENT_PROJECT.md` is created if missing, but after that it belongs to your project and should be edited by hand. Sync may report **confirmed upstream removal**, **confirmed removal with local edits**, **suspected legacy removal**, **deselected by local config**, **source changed / migration required**, or **local unmanaged** findings. It must ask before deleting downstream artifacts and should record kept obsolete artifacts in `retainedRemovals`.
+Edit `AGENTS.md` by hand. Sync regenerates `AI_AGENT_GUIDE.md` from the selected modules and preserved manual blocks. Sync may report **confirmed upstream removal**, **confirmed removal with local edits**, **suspected legacy removal**, **deselected by local config**, **source changed / migration required**, or **local unmanaged** findings. It must ask before deleting downstream artifacts and should record kept obsolete artifacts in `retainedRemovals`.
 
 ## For maintainers of this repository
 
 Most users do not need the repository internals. If you are changing the workbench itself, start with:
 
-- `AI_AGENT_PROJECT.md` for project architecture and verification expectations.
+- `AGENTS.md` for project architecture and verification expectations.
 - `manifest.yaml` for registered modules, profiles, templates, prompts, and skills.
 - `guide/`, `profiles/`, `templates/`, `prompts/`, and `skills/` for the source content used by sync.
 

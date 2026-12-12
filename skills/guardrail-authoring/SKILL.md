@@ -1,6 +1,6 @@
 ---
 name: guardrail-authoring
-description: Create or update vendor-neutral project guardrails under .agents/guardrails and optionally generate thin Claude, Codex, or Gemini hook/config adapters. Use when a user wants hookify-like behavior, safety rules, tool-use constraints, or repeatable enforcement without making a vendor-specific hook format the source of truth.
+description: Create or update vendor-neutral project guardrails under .agents/guardrails and optionally generate thin Claude, Codex, or Antigravity hook/config adapters. Use when a user wants hookify-like behavior, safety rules, tool-use constraints, or repeatable enforcement without making a vendor-specific hook format the source of truth.
 ---
 
 <!-- agent-workbench: managed portable-skill -->
