@@ -23,6 +23,7 @@ GEMINI.md
 .agents/
 .codex/
 .claude/
+.gemini/agent-routing.md
 opencode.json
 ```
 
@@ -44,7 +45,7 @@ Create or synchronize workspace files on the current development branch. Inspect
 
 ```bash
 git status --short
-git diff -- AI_AGENT_GUIDE.md AI_AGENT_PROJECT.md AGENTS.md CLAUDE.md GEMINI.md .agent-workbench.yaml .agent-workbench.lock.json .agents .codex .claude opencode.json
+git diff -- AI_AGENT_GUIDE.md AI_AGENT_PROJECT.md AGENTS.md CLAUDE.md GEMINI.md .agent-workbench.yaml .agent-workbench.lock.json .agents .codex .claude .gemini/agent-routing.md opencode.json
 ```
 
 Follow `Git and Change Management` for staging and commits. Do not stage optional editor or automation paths until they are classified as project-wide and reviewed for secrets or machine-local state.

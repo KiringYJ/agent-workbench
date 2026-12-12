@@ -77,25 +77,34 @@ class WorkbenchContractsTest < Minitest::Test
   DELIVERY_MODES = ["Bounded child", "Leader workflow", "Parent-bound tool"].freeze
   SKILL_TABLE_HEADER = "| Exact skill or explicit alias group | Tier | Delivery | Stage or escalation |"
   CODEX_BINDING = "templates/codex.agent-routing.md.tpl"
+  GEMINI_BINDING = "templates/gemini.agent-routing.md.tpl"
   CLAUDE_BINDING = "templates/claude.agent-routing.md.tpl"
   CLAUDE_TIER_AGENTS = "templates/claude-agents"
   PLATFORM_BINDINGS = {
     ".claude/rules/agent-routing.md" => CLAUDE_BINDING,
-    ".codex/agent-routing.md" => CODEX_BINDING
+    ".codex/agent-routing.md" => CODEX_BINDING,
+    ".gemini/agent-routing.md" => GEMINI_BINDING
   }.freeze
   CODEX_TIER_BINDING = {
     "peripheral" => ["gpt-6.1-terra", "low"],
     "technical" => ["gpt-6.2-sol", "medium"],
     "mixed" => ["gpt-6.2-sol", "high"],
-    "research-math" => ["gpt-6.2-astra", "medium"],
-    "critical-proof" => ["gpt-6.2-astra", "xhigh"]
+    "research-math" => ["gpt-6.3-astra", "medium"],
+    "critical-proof" => ["gpt-6.3-astra", "xhigh"]
   }.freeze
   CLAUDE_TIER_BINDING = {
-    "peripheral" => ["haiku", nil],
-    "technical" => ["sonnet", "medium"],
-    "mixed" => ["sonnet", "high"],
-    "research-math" => ["opus", "high"],
-    "critical-proof" => ["fable", "max"]
+    "peripheral" => ["claude-haiku-5-5", "low"],
+    "technical" => ["claude-sonnet-5-5", "high"],
+    "mixed" => ["claude-fable-5-2", "low"],
+    "research-math" => ["claude-fable-5-2", "medium"],
+    "critical-proof" => ["claude-fable-5-2", "high"]
+  }.freeze
+  GEMINI_TIER_BINDING = {
+    "peripheral" => ["gemini-4-hydrogen", "low"],
+    "technical" => ["gemini-4-neon", "low"],
+    "mixed" => ["gemini-4-neon", "medium"],
+    "research-math" => ["gemini-4-neon", "high"],
+    "critical-proof" => ["gemini-4-neon", "xhigh"]
   }.freeze
   CODEX_SKILL_ROUTES = %w[
     imagegen openai-docs plugin-creator skill-creator skill-creator:skill-creator
@@ -124,7 +133,7 @@ class WorkbenchContractsTest < Minitest::Test
     visualize:visualize web-clone
   ].freeze
   PLATFORM_SETTING_PATTERN = /
-    \bgpt-|\b(?:haiku|sonnet|opus|fable)\b|reasoning_effort|fork_turns|`(?:low|medium|high|xhigh|max)`|
+    \bgpt-|\bgemini-\d|\b(?:haiku|sonnet|opus|fable)\b|reasoning_effort|fork_turns|`(?:low|medium|high|xhigh|max)`|
     oh-my-(?:codex|claudecode)|\b(?:OMX|OMC)\b|Ultragoal
   /xi
 
@@ -239,6 +248,7 @@ class WorkbenchContractsTest < Minitest::Test
     assert_includes bindings.fetch("Claude Code"), "`.claude/rules/agent-routing.md`"
     assert_includes bindings.fetch("Claude Code"), "`.claude/agents/`"
     assert_includes bindings.fetch("Codex"), "`.codex/agent-routing.md`"
+    assert_includes bindings.fetch("Gemini CLI"), "`.gemini/agent-routing.md`"
   end
 
   def test_shared_skill_assignments_cover_exactly_the_portable_skills
@@ -277,22 +287,35 @@ class WorkbenchContractsTest < Minitest::Test
       %w[peripheral gpt-6-luna low],
       %w[peripheral gpt-6.1-terra medium],
       %w[peripheral gpt-6.2-sol low],
-      %w[mixed gpt-6.2-astra high],
-      %w[critical-proof gpt-6.2-astra max]
+      %w[mixed gpt-6.3-astra high],
+      %w[critical-proof gpt-6.3-astra max]
     ].sort, choices.sort
+  end
+
+  def test_gemini_entrypoint_loads_the_five_model_and_thinking_level_pairs
+    imports = (ROOT / "GEMINI.md").read.lines.map(&:strip).grep(/^@/)
+    assert_equal ["@AI_AGENT_GUIDE.md", "@AI_AGENT_PROJECT.md", "@./.gemini/agent-routing.md"], imports
+    binding = (ROOT / imports.last.delete_prefix("@")).read
+    rows = markdown_table(binding, "| Tier | Model | Thinking level |")
+    assert_equal TIERS, rows.map { |row| row.first.delete("`") }
+    mapping = rows.to_h do |tier, *pair|
+      [tier.delete("`"), pair.map { |cell| cell.delete("`") }]
+    end
+    assert_equal GEMINI_TIER_BINDING, mapping
   end
 
   def test_claude_binding_maps_every_tier_to_a_matching_subagent
     binding = (ROOT / CLAUDE_BINDING).read
     rows = markdown_table(binding, "| Tier | Model | Effort | Subagent |")
     mapping = rows.to_h do |cells|
-      effort = cells.fetch(2) == "none" ? nil : cells.fetch(2).delete("`")
-      [cells.fetch(0).delete("`"), [cells.fetch(1).delete("`"), effort]]
+      [cells.fetch(0).delete("`"), [cells.fetch(1).delete("`"), cells.fetch(2).delete("`")]]
     end
 
     assert_equal TIERS, mapping.keys
     assert_equal CLAUDE_TIER_BINDING, mapping
     assert_equal TIERS.map { |tier| "`tier-#{tier}`" }, rows.map { |cells| cells.fetch(3) }
+    overrides = markdown_table(binding, "| Subagent | Invocation effort | When to use it |")
+    assert_equal [["`tier-critical-proof`", "`max`"]], overrides.map { |row| row.first(2) }
     assert_includes binding, "agent-workbench: managed platform-binding"
 
     templates = Dir[ROOT / CLAUDE_TIER_AGENTS / "*.md.tpl"].map { |path| File.basename(path, ".md.tpl") }
@@ -304,10 +327,9 @@ class WorkbenchContractsTest < Minitest::Test
       assert_equal "tier-#{tier}", frontmatter.fetch("name")
       refute_empty frontmatter.fetch("description")
       assert_equal model, frontmatter.fetch("model")
-      effort ? assert_equal(effort, frontmatter.fetch("effort")) : refute(frontmatter.key?("effort"))
+      assert_equal effort, frontmatter.fetch("effort")
       assert_equal "Agent", frontmatter.fetch("disallowedTools"), "tier workers must not delegate further"
-      expected_keys = %w[description disallowedTools model name] + (effort ? %w[effort] : [])
-      assert_equal expected_keys.sort, frontmatter.keys.sort
+      assert_equal %w[description disallowedTools effort model name], frontmatter.keys.sort
       assert_includes content, "agent-workbench: managed platform-binding"
       assert_includes content, "the `#{tier}` tier"
     end
@@ -341,12 +363,12 @@ class WorkbenchContractsTest < Minitest::Test
     }
 
     allowlists.each do |name, section|
-      [".codex/agent-routing.md", ".claude/rules/agent-routing.md", ".claude/agents/"].each do |path|
+      (PLATFORM_BINDINGS.keys + [".claude/agents/"]).each do |path|
         assert_includes section, path, "#{name} omits #{path}"
       end
     end
     bindings = markdown_section(sync, "## Platform routing bindings")
-    %w[targets.claude targets.codex].each { |target| assert_includes bindings, "`#{target}: true`" }
+    %w[targets.claude targets.codex targets.gemini].each { |target| assert_includes bindings, "`#{target}: true`" }
   end
 
   def test_platform_bindings_at_the_root_match_their_templates
@@ -368,6 +390,7 @@ class WorkbenchContractsTest < Minitest::Test
       "`templates/claude.agent-routing.md.tpl` -> `.claude/rules/agent-routing.md`",
       "`templates/claude-agents/<name>.md.tpl` -> `.claude/agents/<name>.md`",
       "`templates/codex.agent-routing.md.tpl` -> `.codex/agent-routing.md`",
+      "`templates/gemini.agent-routing.md.tpl` -> `.gemini/agent-routing.md`",
       "agent-workbench: managed platform-binding",
       "`platform_binding`"
     ].each { |fragment| assert_includes sync, fragment }
@@ -376,6 +399,7 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal CLAUDE_BINDING, registered.fetch("claude_routing")
     assert_equal CLAUDE_TIER_AGENTS, registered.fetch("claude_tier_agents")
     assert_equal CODEX_BINDING, registered.fetch("codex_routing")
+    assert_equal GEMINI_BINDING, registered.fetch("gemini_routing")
   end
 
   def test_sync_prompt_pins_ledger_record_conventions
@@ -408,7 +432,7 @@ class WorkbenchContractsTest < Minitest::Test
       "guide" => [MANIFEST.dig("templates", "guide", "path")],
       "entrypoint" => %w[claude agents gemini].map { |key| MANIFEST.dig("templates", key, "path") },
       "vendor_config" => %w[opencode codex].map { |key| MANIFEST.dig("templates", key, "path") },
-      "platform_binding" => [CLAUDE_BINDING, CODEX_BINDING] +
+      "platform_binding" => PLATFORM_BINDINGS.values +
         Dir[ROOT / CLAUDE_TIER_AGENTS / "*.md.tpl"].map { |path| "#{CLAUDE_TIER_AGENTS}/#{File.basename(path)}" },
       "portable_prompt" => MANIFEST.fetch("portable_prompts").values.map { |entry| entry.fetch("path") },
       "portable_skill" => MANIFEST.fetch("portable_skills").values.map { |entry| entry.fetch("path") }

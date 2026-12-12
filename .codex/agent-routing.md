@@ -10,7 +10,7 @@ selecting a model or effort or dispatching a child; other runtimes ignore it.
 ## Tier binding
 
 Optimize Codex allowance per successfully completed, verified unit of work.
-The defaults below use the 2026-12-11 benchmark snapshot and workload-specific
+The defaults below use the 2026-12-12 benchmark snapshot and workload-specific
 quality requirements.
 
 | Tier | Model | Effort |
@@ -18,8 +18,8 @@ quality requirements.
 | `peripheral` | `gpt-6.1-terra` | `low` |
 | `technical` | `gpt-6.2-sol` | `medium` |
 | `mixed` | `gpt-6.2-sol` | `high` |
-| `research-math` | `gpt-6.2-astra` | `medium` |
-| `critical-proof` | `gpt-6.2-astra` | `xhigh` |
+| `research-math` | `gpt-6.3-astra` | `medium` |
+| `critical-proof` | `gpt-6.3-astra` | `xhigh` |
 
 ## Workload-specific model choices
 
@@ -30,8 +30,8 @@ Classify the stage first. The following choices apply within its tier.
 | `peripheral` | `gpt-6-luna` | `low` | Bounded mechanical work with independently checkable output, such as file inventories, literal transcription, or running an established check. |
 | `peripheral` | `gpt-6.1-terra` | `medium` | Visual review of PDFs, charts, screenshots, or layouts that requires interpretation, or synthesis from verified sources or an established argument. |
 | `peripheral` | `gpt-6.2-sol` | `low` | Evidence-dense cross-file reading or extraction where omissions cause rework and the requested output stays within the peripheral tier. |
-| `mixed` | `gpt-6.2-astra` | `high` | Start here when correctness depends on an invariant shared by multiple subsystems, such as keeping writes consistent across concurrent retries. |
-| `critical-proof` | `gpt-6.2-astra` | `max` | Start here when deciding a main theorem's validity, investigating a potentially fatal gap, or assessing a proof obligation with comparably high failure cost. Use it also when a concrete proof obligation requires escalation after `xhigh`. |
+| `mixed` | `gpt-6.3-astra` | `high` | Start here when correctness depends on an invariant shared by multiple subsystems, such as keeping writes consistent across concurrent retries. |
+| `critical-proof` | `gpt-6.3-astra` | `max` | Start here when deciding a main theorem's validity, investigating a potentially fatal gap, or assessing a proof obligation with comparably high failure cost. Use it also when a concrete proof obligation requires escalation after `xhigh`. |
 
 Keep short lookups with the parent. When dispatching a peripheral batch, apply
 the matching choice above and use the tier default for other peripheral work.
@@ -53,33 +53,50 @@ at least one axis. Check the unrounded score for apparent ties. Select a point
 that meets the stage's quality and verification requirements, then weigh cost,
 time, and the cost of rework.
 
-On 2026-12-11, Artificial Analysis Intelligence Index v5.0.2 had complete
-measurements for 32 standard API pairs across eight Codex-selectable model
-families. Of these, 15 are non-dominated on score and cost, and 17 when time is
-included. Selected pairs are shown below. Times are benchmark estimates in minutes.
+The 2026-12-12 [Artificial Analysis OpenAI data](https://artificialanalysis.ai/providers/openai)
+covered 37 standard API model and effort pairs across nine Codex-selectable
+families with complete Intelligence Index v5.0.2, cost, and time data. Using
+unrounded values, 17 pairs were on the score–cost frontier and 20 on the
+three-axis frontier. The table includes the selected routes and comparison
+points. It excludes service variants and efforts without comparable data,
+including `ultra` and deadline-based `persistent`.
 
 | Model | Effort | Index | USD per task | Minutes per task |
 | --- | --- | ---: | ---: | ---: |
-| GPT-6 Luna | low | 9.7 | 0.0051 | 0.5 |
-| GPT-6.1 Terra | low | 29.4 | 0.0713 | 1.3 |
-| GPT-6.1 Terra | medium | 38.1 | 0.17 | 3.0 |
-| GPT-6.2 Sol | low | 40.6 | 0.18 | 1.8 |
-| GPT-6.2 Sol | medium | 52.4 | 0.41 | 3.9 |
-| GPT-6.2 Sol | high | 54.8 | 0.56 | 6.0 |
-| GPT-6.2 Sol | max | 57.3 | 1.01 | 11.7 |
-| GPT-6.2 Astra | medium | 57.0 | 1.62 | 5.8 |
-| GPT-6.2 Astra | high | 60.3 | 2.07 | 8.0 |
-| GPT-6.2 Astra | xhigh | 61.8 | 2.52 | 9.6 |
-| GPT-6.2 Astra | max | 62.2 | 4.00 | 17.3 |
+| GPT-6 Luna | low | 9.67 | 0.0056 | 0.47 |
+| GPT-6.1 Terra | low | 29.42 | 0.0713 | 1.27 |
+| GPT-6.1 Terra | medium | 38.11 | 0.1688 | 3.06 |
+| GPT-6.2 Sol | low | 40.55 | 0.1836 | 1.76 |
+| GPT-6.2 Sol | medium | 52.43 | 0.4061 | 3.99 |
+| GPT-6.2 Sol | high | 54.84 | 0.5636 | 6.19 |
+| GPT-6.2 Sol | max | 57.26 | 1.0144 | 12.19 |
+| GPT-6.2 Astra | medium | 57.05 | 1.6177 | 5.80 |
+| GPT-6.2 Astra | high | 60.29 | 2.0739 | 8.24 |
+| GPT-6.2 Astra | xhigh | 61.76 | 2.5211 | 9.82 |
+| GPT-6.2 Astra | max | 62.19 | 3.9979 | 17.86 |
+| GPT-6.3 Astra | low | 43.24 | 0.3854 | 0.97 |
+| GPT-6.3 Astra | medium | 57.24 | 1.0136 | 2.24 |
+| GPT-6.3 Astra | high | 61.05 | 1.9510 | 4.10 |
+| GPT-6.3 Astra | xhigh | 62.17 | 2.7371 | 5.56 |
+| GPT-6.3 Astra | max | 64.03 | 6.1309 | 12.46 |
 
-Terra low covers routine work at about 40% of Sol low's benchmark cost. Astra
-medium earns its place on the three-axis frontier through time per task. Astra
-max gains about 0.4 Index points over xhigh at about 59% more cost and 80% more
-time. The composite measures knowledge work, coding, science, and general
-capability. Use proof-specific evidence and verification for research-math
-decisions, and visual task evidence for visual work. [Index methodology](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
-[OpenAI data](https://artificialanalysis.ai/providers/openai)
-[Astra and Sol subscores](https://artificialanalysis.ai/models/comparisons/gpt-6-2-astra-vs-gpt-6-2-sol)
+- GPT-6.3 Astra low reaches the frontier only when time counts. It costs
+  more than twice as much as GPT-6.2 Sol low. Keep Terra and Sol for routine
+  work and ordinary engineering.
+- GPT-6.3 Astra medium and high each beat their GPT-6.2 Astra counterparts
+  on all three axes. Medium cuts benchmark cost by 37% and time by 61%.
+- At xhigh, GPT-6.3 Astra gains 0.40 points and cuts time by 43% for 9% more
+  cost than GPT-6.2 Astra. Both remain on the frontier. Prefer the faster
+  option for critical proofs.
+- GPT-6.3 Astra max gains 1.86 points over its xhigh setting at 2.24 times
+  the cost and time. Reserve max for the high-stakes cases and escalation
+  described above. GPT-6.2 Astra max still narrowly outscores GPT-6.3 Astra
+  xhigh, so neither dominates the other.
+
+The [Index](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
+combines knowledge work, coding, science, and general capability. Use
+proof-specific verification for mathematical claims and visual evidence for
+visual work. [GPT-6.3 Astra evaluation](https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence)
 
 Use the benchmark's API cost and time as proxies for relative tradeoffs.
 Evaluate actual allocations using verified outcomes, correction effort, elapsed

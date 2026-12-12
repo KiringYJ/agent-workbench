@@ -1,8 +1,8 @@
 ---
 name: tier-technical
 description: Bounded worker for technical-tier stages under this repository's routing policy, such as nontrivial implementation, large-codebase understanding, technical debugging, and translating an established argument into code. Use when a delegated stage is classified as technical.
-model: sonnet
-effort: medium
+model: claude-sonnet-5-5
+effort: high
 disallowedTools: Agent
 ---
 

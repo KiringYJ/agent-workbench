@@ -1,8 +1,8 @@
 ---
 name: tier-research-math
 description: Bounded worker for research-math stages under this repository's routing policy, such as theorem truth, sufficient hypotheses, well-defined maps, generalizations, obstructions, proof gaps, counterexamples, and theorem-statement faithfulness. Use when a delegated stage is classified as research-math.
-model: opus
-effort: high
+model: claude-fable-5-2
+effort: medium
 disallowedTools: Agent
 ---
 

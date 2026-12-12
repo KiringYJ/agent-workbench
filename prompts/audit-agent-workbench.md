@@ -99,6 +99,7 @@ Do not modify files in audit mode. Inspect and report only.
 14. Platform routing bindings
    - When the Claude target is enabled, `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, exist and match their workbench templates byte for byte.
    - When the Codex target is enabled, `.codex/agent-routing.md` exists and matches its workbench template byte for byte.
+   - When the Gemini target is enabled, `.gemini/agent-routing.md` matches its template byte for byte and `GEMINI.md` imports it exactly once with `@./.gemini/agent-routing.md`.
    - The **Skill Model and Reasoning Routing** section of `AI_AGENT_GUIDE.md` names tiers only; runtime model identifiers and effort values appear only in the bindings.
 
 ## Output

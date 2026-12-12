@@ -83,11 +83,11 @@ research-math or critical-proof.
 
 Retain the five tiers as the ordinary operating set. Other model or effort
 choices remain available under an explicit user override or a separately
-evidenced binding revision. Do not create per-skill agents for routing; a
-binding may define one child per tier only when its runtime cannot set effort
-per dispatch. Do not change the active main model merely because a new skill is
-invoked. Maintain proof/heuristic/open-obligation distinctions; a higher tier
-does not justify claiming theorem closure. Diagnose missing
+evidenced binding revision. Do not create per-skill agents for routing. A
+binding may define one child per tier when per-call settings cannot express
+the exact model and effort pair. Keep the active main model when invoking a
+skill. Preserve proof, heuristic, and open-obligation distinctions. A higher
+tier does not justify claiming theorem closure. Diagnose missing
 tools/data/environment failures before changing the tier.
 
 ### Platform bindings
@@ -100,6 +100,7 @@ Only the matching runtime loads it:
 | --- | --- | --- |
 | Claude Code | `.claude/rules/agent-routing.md`, with tier subagents in `.claude/agents/` | Loaded automatically at session start. |
 | Codex | `.codex/agent-routing.md` | Read it before selecting a model or effort or dispatching a child. |
+| Gemini CLI | `.gemini/agent-routing.md` | Imported by `GEMINI.md` for model and thinking level selection. |
 
 Follow only the binding for the runtime that is executing. If it is missing or
 cannot express a tier, keep the stage with the parent at its current settings

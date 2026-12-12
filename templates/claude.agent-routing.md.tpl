@@ -8,52 +8,50 @@ Claude Code loads it from `.claude/rules/`; other runtimes ignore it.
 
 ## Tier binding
 
-User-selected starting allocation, adopted on 2026-10-01: mirror the Codex tier
-structure and reserve Fable for critical-proof work. Treat it as provisional
-until attributable task outcomes and the usage Claude Code reports support it;
-API list prices are not a conversion to subscription usage.
+Use the exact model IDs in the project subagents. The full table requires
+[Claude Code v2.1.321 or later](https://code.claude.com/docs/en/model-config#work-with-fable)
+and access to the selected models.
 
 | Tier | Model | Effort | Subagent |
 | --- | --- | --- | --- |
-| `peripheral` | `haiku` | none | `tier-peripheral` |
-| `technical` | `sonnet` | `medium` | `tier-technical` |
-| `mixed` | `sonnet` | `high` | `tier-mixed` |
-| `research-math` | `opus` | `high` | `tier-research-math` |
-| `critical-proof` | `fable` | `max` | `tier-critical-proof` |
+| `peripheral` | `claude-haiku-5-5` | `low` | `tier-peripheral` |
+| `technical` | `claude-sonnet-5-5` | `high` | `tier-technical` |
+| `mixed` | `claude-fable-5-2` | `low` | `tier-mixed` |
+| `research-math` | `claude-fable-5-2` | `medium` | `tier-research-math` |
+| `critical-proof` | `claude-fable-5-2` | `high` | `tier-critical-proof` |
 
-The aliases follow the latest model in each family. On 2026-10-01 they resolve
-to Haiku 4.5, Sonnet 5.5, Opus 5.5, and Fable 5.1 on the Anthropic API; Haiku
-4.5 has no effort levels.
+| Subagent | Invocation effort | When to use it |
+| --- | --- | --- |
+| `tier-critical-proof` | `max` | Start here for main-theorem validity, potentially fatal gaps, or comparable failure costs. Escalate here if a concrete proof obligation remains after `high`. |
+
+## Pareto evidence
+
+On 2026-12-12, 14 of 27 [Anthropic configurations](https://artificialanalysis.ai/providers/anthropic)
+with complete Intelligence Index v5.0.2 data were non-dominated on higher
+score, lower cost per task, and shorter time per task. Fable 5.2 low beats
+Opus 5.5 high on all three measures. Fable high scores 61.87 at $9.08 and
+15.34 minutes per task. Moving to xhigh adds 0.34 points for about 63% more
+cost and time. Reserve max (64.77, $26.54, 42.11 minutes) for the cases above.
+Use benchmark costs as relative estimates. Check actual usage, rework, and
+proof-specific evidence separately.
 
 ## Dispatch
 
-- Delegate a tier through its subagent in `.claude/agents/`, which sets the
-  tier's model and effort. The Agent tool takes a per-call `model` but no
-  per-call effort, so a generic child cannot reproduce a tier's effort.
-- Do not pass a per-call `model` to a tier subagent; it would replace the
-  tier's model and keep its effort.
-- Environment overrides such as `CLAUDE_CODE_EFFORT_LEVEL` and
-  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, organization model or effort limits, and
-  model availability can change what actually runs. When a tier's settings are
-  not honoured, report the recommended tier and the actual settings. As of
-  2026-10-01, the Claude desktop app sets `CLAUDE_CODE_EFFORT_LEVEL` from its
-  effort selector, and that variable overrides frontmatter `effort`, so tier
-  subagents there keep their bound model but run at the session effort, except
-  `peripheral`, which has none. Choose the session effort with that in mind,
-  and report it as the actual effort when dispatching.
-- For a named specialist, such as a plugin-provided agent, pass the tier's
-  model as the per-call `model` when the specialist's definition differs. Its
-  effort stays as defined, so report the recommended tier and actual effort
-  when they differ.
-- Invoking a skill does not change the main session's model or effort. Keep
-  `model` and `effort` out of portable skill frontmatter; in Claude Code they
-  switch the main session for the rest of the turn.
-- The built-in `Explore` and `Plan` agents inherit the main session's model
-  (Explore is capped at Opus on the Claude API) and skip project instructions,
-  so they never see this binding. For peripheral search, use `tier-peripheral`,
-  or call `Explore` with `model: haiku` and a self-contained prompt.
-- When user-scope instructions or plugins suggest other models, follow this
-  binding for work in this repository.
+- Use the named tier subagent without a per-call `model`. That parameter takes
+  an alias and can override the pinned model ID.
+- For the override above, start the same non-fork subagent with `effort: max`.
+  [Per-call effort](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)
+  persists on resume. Start a fresh child to return to the tier default.
+- Check the actual model and effort in `/tasks` when available.
+  `CLAUDE_CODE_EFFORT_LEVEL` overrides both requested and configured effort.
+  `CLAUDE_CODE_SUBAGENT_MODEL_FORCE`, provider access and organization limits
+  can also change the result. Report any mismatch or unverified setting.
+  Follow the shared guide when the requested pair is unavailable.
+- Preserve required specialist instructions and independent reviews. Use a
+  named specialist's supported overrides only if they resolve to the intended
+  pair. Give any child that skips project instructions a self-contained brief.
+- Keep the main session unchanged and portable skill frontmatter free of
+  model and effort settings. Explicit user choices take precedence.
 
 ## Claude skill assignments
 

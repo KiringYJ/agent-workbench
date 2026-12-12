@@ -191,6 +191,7 @@ GEMINI.md
 .agents/
 .codex/
 .claude/
+.gemini/agent-routing.md
 opencode.json
 ```
 
@@ -212,7 +213,7 @@ Create or synchronize workspace files on the current development branch. Inspect
 
 ```bash
 git status --short
-git diff -- AI_AGENT_GUIDE.md AI_AGENT_PROJECT.md AGENTS.md CLAUDE.md GEMINI.md .agent-workbench.yaml .agent-workbench.lock.json .agents .codex .claude opencode.json
+git diff -- AI_AGENT_GUIDE.md AI_AGENT_PROJECT.md AGENTS.md CLAUDE.md GEMINI.md .agent-workbench.yaml .agent-workbench.lock.json .agents .codex .claude .gemini/agent-routing.md opencode.json
 ```
 
 Follow `Git and Change Management` for staging and commits. Do not stage optional editor or automation paths until they are classified as project-wide and reviewed for secrets or machine-local state.
@@ -275,7 +276,10 @@ The sync process may update only:
 - `GEMINI.md`
 - `opencode.json`
 - `.codex/config.toml`
-- Platform routing bindings: `.claude/rules/agent-routing.md` and tier subagents under `.claude/agents/` when the Claude target is enabled, and `.codex/agent-routing.md` when the Codex target is enabled
+- Platform routing bindings for enabled targets
+  - Claude Code uses `.claude/rules/agent-routing.md` and tier subagents under `.claude/agents/`
+  - Codex uses `.codex/agent-routing.md`
+  - Gemini CLI uses `.gemini/agent-routing.md`
 - `.agent-workbench.yaml`
 - `.agent-workbench.lock.json` provenance ledger
 - Registered portable prompts under `.agents/prompts/`
@@ -431,11 +435,11 @@ research-math or critical-proof.
 
 Retain the five tiers as the ordinary operating set. Other model or effort
 choices remain available under an explicit user override or a separately
-evidenced binding revision. Do not create per-skill agents for routing; a
-binding may define one child per tier only when its runtime cannot set effort
-per dispatch. Do not change the active main model merely because a new skill is
-invoked. Maintain proof/heuristic/open-obligation distinctions; a higher tier
-does not justify claiming theorem closure. Diagnose missing
+evidenced binding revision. Do not create per-skill agents for routing. A
+binding may define one child per tier when per-call settings cannot express
+the exact model and effort pair. Keep the active main model when invoking a
+skill. Preserve proof, heuristic, and open-obligation distinctions. A higher
+tier does not justify claiming theorem closure. Diagnose missing
 tools/data/environment failures before changing the tier.
 
 ### Platform bindings
@@ -448,6 +452,7 @@ Only the matching runtime loads it:
 | --- | --- | --- |
 | Claude Code | `.claude/rules/agent-routing.md`, with tier subagents in `.claude/agents/` | Loaded automatically at session start. |
 | Codex | `.codex/agent-routing.md` | Read it before selecting a model or effort or dispatching a child. |
+| Gemini CLI | `.gemini/agent-routing.md` | Imported by `GEMINI.md` for model and thinking level selection. |
 
 Follow only the binding for the runtime that is executing. If it is missing or
 cannot express a tier, keep the stage with the parent at its current settings

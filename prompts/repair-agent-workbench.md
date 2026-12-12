@@ -16,6 +16,7 @@ You may create or repair only:
 - `opencode.json`
 - `.codex/config.toml`
 - `.codex/agent-routing.md` when `targets.codex: true`
+- `.gemini/agent-routing.md` when `targets.gemini: true`
 - `.claude/rules/agent-routing.md`, and `.claude/agents/<name>.md` for each registered `templates/claude-agents/<name>.md.tpl`, when `targets.claude: true`
 - `.agent-workbench.yaml`
 - `.agent-workbench.lock.json`
@@ -39,7 +40,7 @@ Do not create or refresh a separate workspace configuration branch. Do not stage
    - `<!-- agent-workbench:manual-begin -->`
    - `<!-- agent-workbench:manual-end -->`
 6. Create `AI_AGENT_PROJECT.md` only if missing. If it exists, do not rewrite it.
-7. Recreate thin `CLAUDE.md`, `AGENTS.md`, and `GEMINI.md` from templates if missing or bloated.
+7. Recreate thin `CLAUDE.md` and `AGENTS.md` from templates if missing or bloated. Handle `GEMINI.md` with its binding in step 10.
 8. Merge `opencode.json` conservatively:
    - Preserve unrelated settings.
    - Add `AI_AGENT_GUIDE.md` and `AI_AGENT_PROJECT.md` to `instructions`.
@@ -49,6 +50,7 @@ Do not create or refresh a separate workspace configuration branch. Do not stage
    - Add `project_doc_max_bytes = 65536` only if absent.
 10. Repair platform routing bindings for enabled targets:
    - Recreate missing bindings from their templates, as the sync prompt describes.
+   - After verifying the enabled Gemini binding, recreate a missing or bloated `GEMINI.md` from its template or restore just the missing `@./.gemini/agent-routing.md` import.
    - Replace an existing binding only when it carries the `agent-workbench: managed platform-binding` marker; report unmarked files as conflicts.
 11. Repair `.agent-workbench.lock.json` provenance ledger:
    - If missing in a repo that has generated workbench artifacts, run the same legacy infer-and-warn classification used by sync before rebuilding the baseline.

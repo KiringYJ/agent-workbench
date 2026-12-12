@@ -1,7 +1,8 @@
 ---
 name: tier-peripheral
 description: Bounded worker for peripheral-tier stages under this repository's routing policy, such as repository search, metadata, bulk reading, notation formatting, routine refactoring with established semantics, and running existing proofs or tests. Use when a delegated stage is classified as peripheral.
-model: haiku
+model: claude-haiku-5-5
+effort: low
 disallowedTools: Agent
 ---
 

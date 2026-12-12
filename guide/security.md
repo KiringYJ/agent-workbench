@@ -44,7 +44,10 @@ The sync process may update only:
 - `GEMINI.md`
 - `opencode.json`
 - `.codex/config.toml`
-- Platform routing bindings: `.claude/rules/agent-routing.md` and tier subagents under `.claude/agents/` when the Claude target is enabled, and `.codex/agent-routing.md` when the Codex target is enabled
+- Platform routing bindings for enabled targets
+  - Claude Code uses `.claude/rules/agent-routing.md` and tier subagents under `.claude/agents/`
+  - Codex uses `.codex/agent-routing.md`
+  - Gemini CLI uses `.gemini/agent-routing.md`
 - `.agent-workbench.yaml`
 - `.agent-workbench.lock.json` provenance ledger
 - Registered portable prompts under `.agents/prompts/`

@@ -1,8 +1,8 @@
 ---
 name: tier-mixed
 description: Bounded worker for mixed-tier stages under this repository's routing policy, such as difficult engineering or math/code integration that consumes established mathematical facts without deciding a new mathematical claim. Use when a delegated stage is classified as mixed.
-model: sonnet
-effort: high
+model: claude-fable-5-2
+effort: low
 disallowedTools: Agent
 ---
 
