@@ -1,66 +1,38 @@
 name: agent-workbench
 
 modules:
-  base:
-    path: guide/base.md
-  prompting:
-    path: guide/prompting.md
-  git:
-    path: guide/git.md
-  repository-workspace:
-    path: guide/repository-workspace.md
-  security:
-    path: guide/security.md
-  testing:
-    path: guide/testing.md
-  review:
-    path: guide/review.md
-  workflows:
-    path: guide/workflows.md
-  domains/frontend:
-    path: guide/domains/frontend.md
-  domains/research:
-    path: guide/domains/research.md
-  frameworks/vue:
-    path: guide/frameworks/vue.md
-  frameworks/vuetify:
-    path: guide/frameworks/vuetify.md
-  languages/rust:
-    path: guide/languages/rust.md
-  languages/python:
-    path: guide/languages/python.md
-  languages/typescript:
-    path: guide/languages/typescript.md
-  languages/tex:
-    path: guide/languages/tex.md
-  tools/claude:
-    path: guide/tools/claude.md
-  tools/codex:
-    path: guide/tools/codex.md
-  tools/antigravity:
-    path: guide/tools/antigravity.md
-  tools/opencode:
-    path: guide/tools/opencode.md
+  - base
+  - prompting
+  - git
+  - repository-workspace
+  - security
+  - testing
+  - review
+  - workflows
+  - domains/frontend
+  - domains/research
+  - frameworks/vue
+  - frameworks/vuetify
+  - languages/rust
+  - languages/python
+  - languages/typescript
+  - languages/tex
+  - tools/claude
+  - tools/codex
+  - tools/antigravity
+  - tools/opencode
+  - tools/playwright
 
 profiles:
-  base:
-    path: profiles/base.yaml
-  rust:
-    path: profiles/rust.yaml
-  python:
-    path: profiles/python.yaml
-  typescript:
-    path: profiles/typescript.yaml
-  frontend:
-    path: profiles/frontend.yaml
-  vue:
-    path: profiles/vue.yaml
-  vue-vuetify:
-    path: profiles/vue-vuetify.yaml
-  research:
-    path: profiles/research.yaml
-  tex:
-    path: profiles/tex.yaml
+  - base
+  - rust
+  - python
+  - typescript
+  - frontend
+  - vue
+  - vue-vuetify
+  - research
+  - tex
 
 templates:
   guide:
@@ -83,39 +55,25 @@ templates:
     path: templates/agent-workbench.yaml.tpl
 
 portable_prompts:
-  sync-agent-workbench:
-    path: prompts/sync-agent-workbench.md
-  audit-agent-workbench:
-    path: prompts/audit-agent-workbench.md
-  repair-agent-workbench:
-    path: prompts/repair-agent-workbench.md
-  loop-until-done:
-    path: prompts/loop-until-done.md
-  create-guardrail:
-    path: prompts/create-guardrail.md
-  create-agent-skill:
-    path: prompts/create-agent-skill.md
-  commit-workflow:
-    path: prompts/commit-workflow.md
-  linus-review:
-    path: prompts/linus-review.md
+  - sync-agent-workbench
+  - audit-agent-workbench
+  - repair-agent-workbench
+
+# Historical names for ledger migration only. Never install these prompts.
+legacy_prompts:
+  - loop-until-done
+  - create-guardrail
+  - create-agent-skill
+  - commit-workflow
+  - linus-review
 
 portable_skills:
-  sync-agent-workbench:
-    path: skills/sync-agent-workbench/SKILL.md
-  loop-until-done:
-    path: skills/loop-until-done/SKILL.md
-  guardrail-authoring:
-    path: skills/guardrail-authoring/SKILL.md
-  skill-authoring:
-    path: skills/skill-authoring/SKILL.md
-  commit-workflow:
-    path: skills/commit-workflow/SKILL.md
-  linus-review:
-    path: skills/linus-review/SKILL.md
-  integrate-chatgpt-conversation:
-    path: skills/integrate-chatgpt-conversation/SKILL.md
-  math-pdf-reader:
-    path: skills/math-pdf-reader/SKILL.md
-  openai-api-credits:
-    path: skills/openai-api-credits/SKILL.md
+  - sync-agent-workbench
+  - loop-until-done
+  - guardrail-authoring
+  - skill-authoring
+  - commit-workflow
+  - linus-review
+  - integrate-chatgpt-conversation
+  - math-pdf-reader
+  - openai-api-credits

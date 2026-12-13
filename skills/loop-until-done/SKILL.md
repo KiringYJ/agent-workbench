@@ -9,21 +9,25 @@ description: Keep working on a requested task through bounded work, root-cause d
 
 ## Dispatch
 
-Use the tier, delivery boundary, and escalation rule for `loop-until-done` in `AI_AGENT_GUIDE.md`'s **Skill Model and Reasoning Routing** table, and resolve the tier through the active platform binding.
+Use the `loop-until-done` entry in `AI_AGENT_GUIDE.md`'s **Skill Model and Reasoning Routing** table and resolve the tier through the active platform binding. Classify each iteration's stages independently. Use `mixed` for difficult debugging and the guide's `research-math` and `critical-proof` criteria for mathematical work or a genuine mathematical impasse.
 
 ## Workflow
 
-1. Read `.agents/prompts/loop-until-done.md` if present.
-2. If the active environment provides a compatible built-in or installed bounded-loop workflow, prefer it while preserving the criteria and safety rules below; otherwise run this portable workflow directly.
-3. Identify task, completion criteria, verification commands, and maximum iterations.
-4. For each iteration:
-   - Inspect current state.
-   - For bugs or failures, prove the root cause before implementing a fix; avoid "it just worked" workarounds.
-   - Make the smallest useful change.
-   - Run verification.
-   - Inspect diffs and status.
-   - Continue only if the criteria remain unmet and the iteration limit is not reached.
-5. Stop for cancellation, unsafe escalation, ambiguous completion, or satisfied criteria.
+Read `AGENTS.md` and the guide it points to, if present. Establish the task and observable completion criteria. Use the project verification commands or infer them conservatively if no commands are documented. Default to five iterations unless the user sets another limit. Keep a short checklist only if useful.
+
+Use a compatible built-in or installed bounded-loop workflow when available and consistent with the user's request and the following protocol. Otherwise run the protocol directly.
+
+1. Inspect the current state before editing.
+2. For a bug or unexplained failure, reproduce or precisely characterize it. Establish the root cause by testing a hypothesis or inspecting direct evidence before implementing a fix. If the cause remains uncertain, use the iteration to diagnose it and report the uncertainty if it persists.
+3. Make the smallest reversible change that advances the task.
+4. Verify the current claim, then inspect `git status --short` and the relevant diffs.
+5. Stop when the completion criteria are satisfied. If verification fails, diagnose and retry within the limit. Try safe alternatives for a blocker before escalating. At the iteration limit, stop with the current evidence and remaining blockers.
+
+## Hard Stops
+
+Stop when the user cancels or replaces the task with an incompatible objective. Incorporate corrections, added constraints, and side questions while continuing the active task.
+
+Stop if further work requires an unauthorized destructive, irreversible, production-affecting, credential-gated, or scope-changing action, or if the criteria are impossible or too ambiguous to proceed on evidence.
 
 ## Reporting
 

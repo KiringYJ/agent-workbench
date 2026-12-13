@@ -9,30 +9,12 @@ description: Synchronize, audit, or repair composable agent-workbench policy in 
 
 ## Dispatch
 
-Use the tier, delivery boundary, and escalation rule for `sync-agent-workbench` in `AI_AGENT_GUIDE.md`'s **Skill Model and Reasoning Routing** table, and resolve the tier through the active platform binding.
+Use the `sync-agent-workbench` row of the guide's **Skill Model and Reasoning Routing** table and the active platform binding when present. The parent owns the workflow. Use `technical` for nontrivial reconciliation and `mixed` for complex provenance or local-edit conflicts.
 
 ## Workflow
 
-1. Read `AGENTS.md`, `AI_AGENT_GUIDE.md`, and any legacy `AI_AGENT_PROJECT.md` that is present.
-2. Choose the requested workflow:
-   - Sync: follow `.agents/prompts/sync-agent-workbench.md` when present, otherwise use the upstream `prompts/sync-agent-workbench.md`.
-   - Audit: follow `.agents/prompts/audit-agent-workbench.md` when present.
-   - Repair: follow `.agents/prompts/repair-agent-workbench.md` when present.
-3. Modify only the files allowed by the selected prompt.
-4. Follow the sync prompt's **Project instructions** section for initialization and one-time migration. Preserve project-owned `AGENTS.md` on later syncs.
-5. Keep shared guidance and workflows in `AI_AGENT_GUIDE.md`, `.agents/prompts/`, and `.agents/skills/`. Runtime model and effort settings belong only in the platform routing bindings for enabled targets.
-6. Use `.agents/skills/` as the shared skill tree. When the Claude target is enabled, copy the registered managed source/resource set to `.claude/skills/` for discovery and keep corresponding managed files byte-identical; preserve unregistered local files only in `.agents/skills/`. Do not add per-workflow adapter prose or create other vendor mirrors by default.
-7. Treat install as first sync: `.agent-workbench.yaml` is human-owned desired config and `.agent-workbench.lock.json` is the agent-owned provenance/baseline ledger.
-8. For a schema version 1 ledger, reconcile portable outputs before using `scripts/migrate_lockfile.rb`; pass the expected source repo/branch/requested ref so it can reject cross-source provenance, validate unique registered destinations and current bytes, recompute portable-workflow provenance, and write only to a new output path. Inspect the candidate before replacing the live ledger.
-9. Use lockfile + current desired set to classify removal drift as confirmed upstream removal, confirmed removal with local edits, suspected legacy removal, deselected by local config, source changed / migration required, or local unmanaged. Never delete without explicit user confirmation; record kept removals in `retainedRemovals`.
-10. Run `scripts/verify_skill_mirror.rb` after portable-skill copying when available; add `--claude` when the Claude target is enabled.
-11. Track managed workspace files in normal repository history. Migrate the retired `workspace-config` module identifier to `repository-workspace`; do not provide a compatibility alias or create a separate configuration branch.
-12. Verify with `git status --short`, `git diff --stat`, and manifest path checks when working in the workbench repository.
+Select the requested mode before following the [upstream sync prompt](https://raw.githubusercontent.com/KiringYJ/agent-workbench/main/prompts/sync-agent-workbench.md). Use `prompts/sync-agent-workbench.md` from the requested checkout or source revision, or `.agents/prompts/sync-agent-workbench.md` for an installed copy that matches it. Respect the configured source and any explicit ref. Install means first sync.
 
-## Guardrails
+Follow **Shared decision process** in that prompt, including mode limits, ownership, ledger validation and verification. Audit is read-only. Repair excludes routine upgrades. If the matching prompt cannot be read, report the gap and leave files unchanged.
 
-- Do not install marketplace plugins, extensions, global/user-scope settings, or git submodules.
-- Do not modify application source code during sync unless the user separately requested application changes.
-- Do not create `AGENT.md`; use `AGENTS.md`.
-- Do not hide managed project-wide files through `.git/info/exclude` or broad `.gitignore` rules.
-- Do not delete downstream artifacts silently; deletion candidates must be normalized, allowlisted managed output paths and user-confirmed.
+Use the helper scripts from the same source revision. Keep `scripts/managed_paths.rb` alongside `scripts/migrate_lockfile.rb` and `scripts/verify_skill_mirror.rb`.

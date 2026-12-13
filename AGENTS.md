@@ -6,7 +6,7 @@ Read and follow `AI_AGENT_GUIDE.md` before starting work. Open it directly if im
 
 ## Architecture
 
-This repository is the source workbench for composable, vendor-neutral AI-agent policy. Shared guidance lives in `guide/`, profile composition lives in `profiles/`, consumer-facing loader templates live in `templates/`, supporting workflows live in `prompts/`, and canonical portable Agent Skills live in `skills/`. Standard skills are registered directly in `manifest.yaml`; only real vendor discovery or configuration boundaries receive a shim.
+This repository is the source workbench for composable, vendor-neutral AI-agent policy. Shared guidance lives in `guide/`, profile composition lives in `profiles/`, consumer-facing loader templates live in `templates/`, management entrypoints live in `prompts/`, and canonical portable Agent Skills live in `skills/`. Standard skills are registered directly in `manifest.yaml`; only real vendor discovery or configuration boundaries receive a shim.
 
 ## Build Commands
 
@@ -31,10 +31,10 @@ The suite verifies manifest paths, profile inheritance, generated-guide parity, 
 - `guide/` — source modules for generated guides.
 - `profiles/` — module selection profiles.
 - `templates/` — files created in consumer projects, including the Claude Code, Codex, and Antigravity routing bindings.
-- `prompts/` — LLM-executed sync, audit, repair, loop, guardrail, skill-authoring, and commit workflows.
+- `prompts/` — the shared sync process, audit and repair entrypoints, and compatibility pointers for retired prompt URLs.
 - `skills/` — portable Agent Skills copied to consumer projects under `.agents/skills/`.
-- `skills/sync-agent-workbench/scripts/` — dependency-free migration and managed-skill mirror verification helpers distributed with the sync skill.
-- `test/contracts_test.rb` — dependency-free structural and behavior contracts for profiles, generated artifacts, skills, and sync policy.
+- `skills/sync-agent-workbench/scripts/` — migration and mirror verification helpers sharing manifest and path resolution in `managed_paths.rb`.
+- `test/contracts_test.rb` and `test/managed_paths_test.rb` — dependency-free structural and behavior contracts for profiles, generated artifacts, skills, and sync policy.
 
 ## Domain Terms
 

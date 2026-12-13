@@ -9,6 +9,7 @@ require "pathname"
 require "tmpdir"
 require "yaml"
 
+require_relative "managed_paths_test"
 require_relative "../skills/sync-agent-workbench/scripts/migrate_lockfile"
 require_relative "../skills/sync-agent-workbench/scripts/verify_skill_mirror"
 
@@ -19,7 +20,10 @@ class WorkbenchContractsTest < Minitest::Test
   FIXTURE_REPO = "KiringYJ/agent-workbench"
   FIXTURE_BRANCH = "main"
   FIXTURE_REQUESTED_REF = "main"
-  MANIFEST = YAML.safe_load_file(ROOT / "manifest.yaml")
+  SOURCE_MANIFEST = YAML.safe_load_file(ROOT / "manifest.yaml")
+  MANIFEST = SOURCE_MANIFEST.except("name").keys.to_h do |section|
+    [section, AgentWorkbench::ManagedPaths.manifest_paths(SOURCE_MANIFEST, section)]
+  end.freeze
   MANAGED_HEADER = <<~HEADER.chomp
     <!--
     agent-workbench: managed
@@ -136,14 +140,14 @@ class WorkbenchContractsTest < Minitest::Test
   /xi
 
   def test_every_manifest_path_exists
-    registered_paths.each do |path|
+    MANIFEST.values.flat_map(&:values).each do |path|
       assert_path_exists ROOT / path, "manifest path does not exist: #{path}"
     end
   end
 
   def test_every_profile_resolves_in_parent_first_order
     PROFILE_MODULES.each do |profile, expected|
-      assert_equal expected, resolve_profile(profile), "unexpected module order for #{profile}"
+      assert_equal expected, resolve_profile(profile).first, "unexpected module order for #{profile}"
     end
   end
 
@@ -184,7 +188,7 @@ class WorkbenchContractsTest < Minitest::Test
     %w[CLAUDE.md GEMINI.md AI_AGENT_PROJECT.md templates/AI_AGENT_PROJECT.md.tpl].each do |retired|
       refute_path_exists ROOT / retired
     end
-    starter = (ROOT / MANIFEST.fetch("templates").fetch("agents").fetch("path")).read
+    starter = (ROOT / MANIFEST.fetch("templates").fetch("agents")).read
     project = (ROOT / "AGENTS.md").read
     refute_equal starter, project
     [starter, project].each do |content|
@@ -199,7 +203,7 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def test_all_profiles_and_platform_bindings_use_the_current_project_file
-    paths = MANIFEST.fetch("modules").values.map { |entry| entry.fetch("path") }
+    paths = MANIFEST.fetch("modules").values
     paths.concat(PLATFORM_BINDINGS.values).concat(Dir["templates/claude-agents/*.tpl", base: ROOT])
     paths.each { |path| refute_includes (ROOT / path).read, "AI_AGENT_PROJECT.md", path }
   end
@@ -219,14 +223,26 @@ class WorkbenchContractsTest < Minitest::Test
     config = YAML.safe_load_file(ROOT / ".agent-workbench.yaml")
     assert_equal "AGENTS.md", config.dig("preserve", "project_file")
     assert_equal "base", config.fetch("profile")
-    assert_equal YAML.safe_load_file(ROOT / "profiles/base.yaml").fetch("targets"), config.fetch("targets")
-    assert_equal true, config.dig("targets", "antigravity")
-    refute_includes config.fetch("targets"), "gemini"
-    assert_equal PROFILE_MODULES.fetch("base"), config.fetch("modules")
+    assert_empty config.fetch("modules")
+    assert_empty config.fetch("targets")
+    defaults = YAML.safe_load_file(ROOT / "profiles/base.yaml").fetch("targets")
+    assert_equal %w[antigravity claude codex guide opencode portable_prompts portable_skills], defaults.keys.sort
+    assert defaults.values.all?(true)
+    assert_equal PROFILE_MODULES.keys.sort, MANIFEST.fetch("profiles").keys.sort
+    PROFILE_MODULES.each do |name, expected|
+      modules, targets = resolve_config(config.merge("profile" => name))
+      assert_equal expected, modules
+      assert_equal defaults, targets
+      legacy = config.merge("profile" => name, "modules" => PROFILE_MODULES.fetch("base") + %w[tools/codex],
+                            "targets" => defaults.merge("antigravity" => false))
+      overrides = config.merge("profile" => name, "modules" => %w[tools/codex], "targets" => {"antigravity" => false})
+      assert_equal [expected + %w[tools/codex], legacy.fetch("targets")], resolve_config(overrides)
+      assert_equal resolve_config(overrides), resolve_config(legacy)
+    end
   end
 
   def test_json_and_toml_templates_parse
-    opencode = (ROOT / MANIFEST.dig("templates", "opencode", "path")).read
+    opencode = (ROOT / MANIFEST.dig("templates", "opencode")).read
     assert_equal opencode, (ROOT / "opencode.json").read
     assert_equal ["AI_AGENT_GUIDE.md"], JSON.parse(opencode).fetch("instructions")
 
@@ -241,7 +257,7 @@ class WorkbenchContractsTest < Minitest::Test
 
   def test_portable_skills_have_canonical_frontmatter
     MANIFEST.fetch("portable_skills").each do |name, registration|
-      path = ROOT / registration.fetch("path")
+      path = ROOT / registration
       frontmatter = YAML.safe_load(path.read.match(/\A---\s*\n(.*?)\n---/m)[1])
 
       assert_equal name, frontmatter.fetch("name")
@@ -350,7 +366,7 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def test_stage_escalations_name_only_tiers
-    rows = skill_assignments(shared_routing_text) + skill_assignments((ROOT / CODEX_BINDING).read)
+    rows = skill_assignments((ROOT / CODEX_BINDING).read)
 
     rows.each do |row|
       references = row.fetch(:stage).scan(/`([^`]+)`/).flatten
@@ -360,7 +376,7 @@ class WorkbenchContractsTest < Minitest::Test
 
   def test_portable_skills_route_through_bindings_without_platform_settings
     MANIFEST.fetch("portable_skills").each do |name, registration|
-      skill = (ROOT / registration.fetch("path")).read
+      skill = (ROOT / registration).read
       assert_includes skill.gsub(/\s+/, " "), "platform binding", "#{name} must resolve tiers through a binding"
       refute_match PLATFORM_SETTING_PATTERN, skill, "#{name} carries platform-specific routing"
     end
@@ -370,10 +386,7 @@ class WorkbenchContractsTest < Minitest::Test
     sync = (ROOT / "prompts/sync-agent-workbench.md").read
     allowlists = {
       "sync write allowlist" => markdown_section(sync, "## Hard safety rules"),
-      "sync deletion scope" => markdown_section(sync, "### Generated artifact deletion scope"),
-      "repair allowlist" => markdown_section((ROOT / "prompts/repair-agent-workbench.md").read, "## Allowed repairs"),
-      "guide allowlist" => markdown_section((ROOT / "guide/security.md").read, "## Generated Instruction Files"),
-      "audit checks" => markdown_section((ROOT / "prompts/audit-agent-workbench.md").read, "## Checks")
+      "sync deletion scope" => markdown_section(sync, "### Generated artifact deletion scope")
     }
 
     allowlists.each do |name, section|
@@ -386,9 +399,7 @@ class WorkbenchContractsTest < Minitest::Test
     end
     %w[CLAUDE.md GEMINI.md .gemini/agent-routing.md].each do |retired|
       assert_includes allowlists.fetch("sync deletion scope"), "`#{retired}`"
-      ["sync write allowlist", "repair allowlist", "guide allowlist"].each do |name|
-        refute_includes allowlists.fetch(name), "`#{retired}`", "#{name} still permits writing #{retired}"
-      end
+      refute_includes allowlists.fetch("sync write allowlist"), "`#{retired}`"
     end
     bindings = markdown_section(sync, "## Platform routing bindings")
     %w[targets.claude targets.codex targets.antigravity].each { |target| assert_includes bindings, "`#{target}: true`" }
@@ -418,7 +429,7 @@ class WorkbenchContractsTest < Minitest::Test
       "`platform_binding`"
     ].each { |fragment| assert_includes sync, fragment }
 
-    registered = MANIFEST.fetch("templates").transform_values { |entry| entry.fetch("path") }
+    registered = MANIFEST.fetch("templates")
     assert_equal CLAUDE_BINDING, registered.fetch("claude_routing")
     assert_equal CLAUDE_TIER_AGENTS, registered.fetch("claude_tier_agents")
     assert_equal CODEX_BINDING, registered.fetch("codex_routing")
@@ -438,11 +449,14 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal LEDGER_RECORD_FIELDS, record.keys
     assert_equal ledger_id(record), record.fetch("id")
     record.fetch("resourceManifest").each { |entry| assert_equal %w[path sourceChecksum lastAppliedOutputChecksum], entry.keys }
+    skill_root = (ROOT / record.fetch("sourcePath")).dirname
+    resources = AgentWorkbench::ManagedPaths.relative_entries(skill_root, source_boundary: ROOT) - ["SKILL.md"]
+    assert_equal resources, record.fetch("resourceManifest").map { |entry| entry.fetch("path") }
 
     assert_equal LEDGER_ID_PATTERNS.keys.sort, rows.keys.sort
     LEDGER_KIND_SCOPES.each { |kind, scope| assert_equal "`#{scope}`", rows.fetch(kind).fetch(1) }
     assert_equal "`AI_AGENT_GUIDE.md`", rows.fetch("guide").fetch(3)
-    assert_equal "`#{MANIFEST.dig("templates", "guide", "path")}`", rows.fetch("guide").fetch(4)
+    assert_equal "`#{MANIFEST.dig("templates", "guide")}`", rows.fetch("guide").fetch(4)
     vendor_configs = conventions[/^- `vendor_config` records cover (.*)$/, 1]
     assert_equal %w[.codex/config.toml opencode.json], vendor_configs.scan(/`([^`]+)`/).flatten.sort
     removal_fields = conventions[/^- A new `retainedRemovals` entry has (.*)$/, 1].scan(/`([^`]+)`/).flatten
@@ -451,12 +465,12 @@ class WorkbenchContractsTest < Minitest::Test
     assert_includes rows.fetch("portable_skill").fetch(2), "`#{LEDGER_ID_PATTERNS.fetch("portable_skill")}:claude`"
 
     sources = {
-      "guide" => [MANIFEST.dig("templates", "guide", "path")],
-      "vendor_config" => %w[opencode codex].map { |key| MANIFEST.dig("templates", key, "path") },
+      "guide" => [MANIFEST.dig("templates", "guide")],
+      "vendor_config" => %w[opencode codex].map { |key| MANIFEST.dig("templates", key) },
       "platform_binding" => PLATFORM_BINDINGS.values +
         Dir[ROOT / CLAUDE_TIER_AGENTS / "*.md.tpl"].map { |path| "#{CLAUDE_TIER_AGENTS}/#{File.basename(path)}" },
-      "portable_prompt" => MANIFEST.fetch("portable_prompts").values.map { |entry| entry.fetch("path") },
-      "portable_skill" => MANIFEST.fetch("portable_skills").values.map { |entry| entry.fetch("path") }
+      "portable_prompt" => MANIFEST.fetch("portable_prompts").values,
+      "portable_skill" => MANIFEST.fetch("portable_skills").values
     }
     sources.each do |kind, paths|
       marker = rows.fetch(kind).fetch(5).delete("`")
@@ -479,7 +493,11 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal "`mixed`", row.fetch(:tier)
     assert_equal "Parent-bound tool", row.fetch(:delivery)
 
-    skill = (ROOT / "skills/integrate-chatgpt-conversation/SKILL.md").read.gsub(/\s+/, " ")
+    root = ROOT / "skills/integrate-chatgpt-conversation"
+    entry = (root / "SKILL.md").read
+    references = root.glob("references/*.md")
+    refute_empty references
+    skill = ([entry] + references.map(&:read)).join(" ").gsub(/\s+/, " ")
     required_contracts = [
       "active host policy named by the project guide and its model-routing guidance",
       "mixed technical/editorial tier as the controller default",
@@ -504,11 +522,31 @@ class WorkbenchContractsTest < Minitest::Test
       "do not establish an essential gap and do not bar feasible authorized reconstruction",
       "read-only endpoint instead returns the reviewed disposition and task in its response",
       "read-only response disposition records the same fields without writing them",
-      "read-only endpoints make no project changes"
+      "Read-only endpoints make no project changes"
     ]
     required_contracts.each { |contract| assert_includes skill, contract }
     refute_match(/AI_AGENT_GUIDE\.md.*Skill Model and Reasoning Routing.*table/, skill)
     refute_includes skill, "exactly one bounded local repair attempt used for each consolidated packet"
+  end
+
+  def test_conversation_references_are_reachable_and_self_contained
+    root = ROOT / "skills/integrate-chatgpt-conversation"
+    entry = (root / "SKILL.md").read
+    references = root.glob("references/*.md")
+    links = entry.scan(/\]\((references\/[^)#]+\.md)(?:#[^)]*)?\)/).flatten
+    assert_equal references.sort, links.uniq.sort.map { |relative| root / relative }
+    references.each do |path|
+      path.read.scan(/\]\(([^):]*\.md)?(?:#([a-z0-9-]+))?\)/).each do |target, anchor|
+        next unless target || anchor
+
+        file = target ? path.dirname / target : path
+        assert_includes references + [root / "SKILL.md"], file
+        if anchor
+          headings = file.read.scan(/^#+ (.+)$/).flatten.map { |title| title.downcase.tr(" ", "-") }
+          assert_includes headings, anchor, "broken reference from #{path.basename}"
+        end
+      end
+    end
   end
 
   def test_portable_skill_distribution_keeps_one_shared_core_and_a_claude_mirror
@@ -785,7 +823,7 @@ class WorkbenchContractsTest < Minitest::Test
     Dir.mktmpdir("agent-workbench-contract") do |directory|
       consumer = Pathname(directory)
       MANIFEST.fetch("portable_skills").each do |name, registration|
-        source_directory = (ROOT / registration.fetch("path")).dirname
+        source_directory = (ROOT / registration).dirname
         %w[.agents .claude].each do |surface|
           destination = consumer / surface / "skills" / name
           FileUtils.mkdir_p(destination.parent)
@@ -794,6 +832,16 @@ class WorkbenchContractsTest < Minitest::Test
       end
 
       assert_empty AgentWorkbench::SkillMirror.verify(ROOT, consumer, claude: true)
+
+      verifier = consumer / ".agents/skills/sync-agent-workbench/scripts/verify_skill_mirror.rb"
+      output, error, status = Open3.capture3(RbConfig.ruby, verifier.to_s, ROOT.to_s, consumer.to_s, "--claude",
+                                            chdir: consumer.to_s)
+      assert status.success?, error
+      assert_equal "SKILL_MIRROR=PASS", output.strip
+
+      missing = ".claude/skills/integrate-chatgpt-conversation/references/mathematical-integration.md"
+      (consumer / missing).delete
+      assert_equal ["#{missing}: missing managed file"], AgentWorkbench::SkillMirror.verify(ROOT, consumer, claude: true)
     end
   end
 
@@ -815,6 +863,28 @@ class WorkbenchContractsTest < Minitest::Test
       errors = AgentWorkbench::SkillMirror.verify(FIXTURE_WORKBENCH, consumer, claude: true)
       assert_includes errors,
                       ".claude/skills/sync-agent-workbench/scripts/check.rb: managed path is a symlink"
+    end
+  end
+
+  def test_prompt_entrypoints_and_legacy_redirects
+    prompts = MANIFEST.fetch("portable_prompts")
+    assert_equal %w[audit-agent-workbench repair-agent-workbench sync-agent-workbench], prompts.keys.sort
+    legacy = MANIFEST.fetch("legacy_prompts")
+    assert_empty prompts.keys & legacy.keys
+    assert_equal Dir["prompts/*.md", base: ROOT].sort, (prompts.values + legacy.values).sort
+    legacy.each_value do |path|
+      destinations = (ROOT / path).read.scan(%r{skills/([a-z0-9-]+)/SKILL\.md}).flatten.uniq
+      assert_equal 1, destinations.size, path
+      target = MANIFEST.fetch("portable_skills").fetch(destinations.first)
+      refute_includes (ROOT / target).read, path, "circular prompt redirect"
+    end
+    %w[audit repair].each do |mode|
+      entry = (ROOT / prompts.fetch("#{mode}-agent-workbench")).read
+      link = entry.match(/\]\(([^)]+)\)/).captures.first
+      relative, section = link.split("#", 2)
+      sync = (ROOT / prompts.fetch("#{mode}-agent-workbench")).dirname / relative
+      assert_equal ROOT / prompts.fetch("sync-agent-workbench"), sync
+      assert_includes sync.read.scan(/^## (.+)$/).flatten.map { |title| title.downcase.tr(" ", "-") }, section
     end
   end
 
@@ -870,8 +940,8 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def module_body(profile)
-    resolve_profile(profile).map do |name|
-      (ROOT / MANIFEST.fetch("modules").fetch(name).fetch("path")).read.strip
+    resolve_profile(profile).first.map do |name|
+      (ROOT / MANIFEST.fetch("modules").fetch(name)).read.strip
     end.join(MODULE_SEPARATOR)
   end
 
@@ -914,12 +984,13 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def skill_assignments(text)
-    markdown_table(text, SKILL_TABLE_HEADER).map do |cells|
+    header = text.include?(SKILL_TABLE_HEADER) ? SKILL_TABLE_HEADER : "| Skill | Tier | Delivery |"
+    markdown_table(text, header).map do |cells|
       {
         routes: cells.fetch(0).scan(/`([^`]+)`/).flatten,
         tier: cells.fetch(1),
         delivery: cells.fetch(2),
-        stage: cells.fetch(3)
+        stage: cells[3]
       }
     end
   end
@@ -974,21 +1045,17 @@ class WorkbenchContractsTest < Minitest::Test
     "sha256:#{Digest::SHA256.file(path).hexdigest}"
   end
 
-  def registered_paths
-    MANIFEST.flat_map do |section, entries|
-      next [] unless entries.is_a?(Hash)
-
-      entries.values.filter_map { |entry| entry["path"] if entry.is_a?(Hash) }
-    end
+  def resolve_config(config)
+    modules, targets = resolve_profile(config.fetch("profile"))
+    [modules | config.fetch("modules", []), targets.merge(config.fetch("targets", {}))]
   end
 
   def resolve_profile(name, stack = [])
     raise "profile cycle: #{(stack + [name]).join(' -> ')}" if stack.include?(name)
 
-    registration = MANIFEST.fetch("profiles").fetch(name)
-    profile = YAML.safe_load_file(ROOT / registration.fetch("path"))
+    profile = YAML.safe_load_file(ROOT / MANIFEST.fetch("profiles").fetch(name))
     parent = profile["extends"]
-    inherited = parent ? resolve_profile(parent, stack + [name]) : []
-    inherited + profile.fetch("modules", []).reject { |module_name| inherited.include?(module_name) }
+    modules, targets = parent ? resolve_profile(parent, stack + [name]) : [[], {}]
+    [modules | profile.fetch("modules", []), targets.merge(profile.fetch("targets", {}))]
   end
 end

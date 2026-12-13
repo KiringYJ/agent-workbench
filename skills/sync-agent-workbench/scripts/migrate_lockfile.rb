@@ -2,9 +2,9 @@
 
 require "digest"
 require "json"
-require "pathname"
 require "time"
 require "yaml"
+require_relative "managed_paths"
 
 module AgentWorkbench
   class LockfileMigrationError < StandardError; end
@@ -43,11 +43,17 @@ module AgentWorkbench
 
       source_root = Pathname(workbench_root).expand_path
       output_root = Pathname(consumer_root).expand_path
-      prompt_paths = registered_paths(manifest, "portable_prompts")
-      skill_paths = registered_paths(manifest, "portable_skills")
+      prompt_paths = ManagedPaths.manifest_paths(manifest, "portable_prompts", required: false)
+      skill_paths = ManagedPaths.manifest_paths(manifest, "portable_skills", required: false)
+      legacy_prompts = ManagedPaths.manifest_paths(manifest, "legacy_prompts", required: false)
+      overlapping_prompts = prompt_paths.keys & legacy_prompts.keys
+      unless overlapping_prompts.empty?
+        raise LockfileMigrationError, "prompts cannot be both active and legacy: #{overlapping_prompts.join(', ')}"
+      end
+
+      known_prompts = prompt_paths.merge(legacy_prompts)
       migrated = deep_copy(lockfile)
       migrated_scopes = []
-      seen_outputs = {}
 
       migrated.fetch("installedArtifacts").each do |artifact|
         unless workflow_artifact?(artifact)
@@ -56,16 +62,26 @@ module AgentWorkbench
           next
         end
 
-        registration = classify_artifact(artifact, prompt_paths, skill_paths)
-        output_path = registration.fetch(:output_path)
-        if seen_outputs.key?(output_path)
-          raise LockfileMigrationError,
-                "multiple legacy artifacts map to #{output_path}: #{seen_outputs.fetch(output_path)} and #{artifact_id(artifact)}"
+        registration = classify_artifact(artifact, known_prompts, skill_paths)
+        if registration[:kind] == "portable_prompt" && legacy_prompts.key?(registration[:name])
+          # A retired prompt keeps its historical checksums, even if edited or absent downstream.
+          unless artifact["kind"] == registration[:kind] && artifact["scope"] == registration[:scope]
+            raise LockfileMigrationError, "legacy prompt kind or scope mismatch: #{artifact_id(artifact)}"
+          end
+          normalize_preserved_artifact!(artifact)
+          artifact["id"] = artifact_identity(registration)
+          artifact["name"] = registration[:name]
+          strip_legacy_metadata(artifact)
+          next
         end
 
-        seen_outputs[output_path] = artifact_id(artifact)
         reconcile_artifact!(artifact, registration, source_root, output_root)
         migrated_scopes << registration.fetch(:scope)
+      end
+
+      migrated_ids = migrated.fetch("installedArtifacts").map { |artifact| artifact.fetch("id") }
+      if migrated_ids.uniq.length != migrated_ids.length
+        raise LockfileMigrationError, "multiple v1 artifacts map to the same v2 artifact id"
       end
 
       migrate_scopes!(migrated, migrated_scopes.uniq, manifest_digest, resolved_commit, reconciled_at)
@@ -77,6 +93,8 @@ module AgentWorkbench
       migrated["source"]["requestedRef"] = expected_requested_ref
       migrated["source"]["resolvedCommit"] = resolved_commit
       migrated
+    rescue ManagedPaths::Error => e
+      raise LockfileMigrationError, e.message
     end
 
     def read_json(path)
@@ -89,12 +107,6 @@ module AgentWorkbench
 
       content = "#{JSON.pretty_generate(value)}\n"
       output.open(File::WRONLY | File::CREAT | File::EXCL | File::BINARY, 0o600) { |file| file.write(content) }
-    end
-
-    def registered_paths(manifest, section)
-      manifest.fetch(section, {}).to_h do |name, registration|
-        [name, normalize_path(registration.fetch("path"))]
-      end
     end
 
     def workflow_artifact?(artifact)
@@ -198,8 +210,8 @@ module AgentWorkbench
           raise LockfileMigrationError, "v1 artifact #{index}.managed must be boolean"
         end
 
-        normalize_path(artifact.fetch("sourcePath"))
-        output_path = normalize_path(artifact.fetch("outputPath"))
+        ManagedPaths.normalize_path(artifact.fetch("sourcePath"))
+        output_path = ManagedPaths.normalize_path(artifact.fetch("outputPath"))
         id = artifact.fetch("id")
         if seen_ids.key?(id)
           raise LockfileMigrationError, "duplicate v1 artifact id #{id}: indexes #{seen_ids.fetch(id)} and #{index}"
@@ -238,7 +250,7 @@ module AgentWorkbench
           raise LockfileMigrationError,
                 "v1 artifact #{artifact_index} resource #{resource_index} must be an object"
         end
-        normalize_path(resource.fetch("path"))
+        ManagedPaths.normalize_path(resource.fetch("path"))
         %w[sourceChecksum lastAppliedOutputChecksum].each do |key|
           unless resource[key].to_s.match?(SHA256)
             raise LockfileMigrationError,
@@ -252,8 +264,8 @@ module AgentWorkbench
     end
 
     def classify_artifact(artifact, prompt_paths, skill_paths)
-      source_path = normalize_path(artifact.fetch("sourcePath"))
-      output_path = normalize_path(artifact.fetch("outputPath"))
+      source_path = ManagedPaths.normalize_path(artifact.fetch("sourcePath"))
+      output_path = ManagedPaths.normalize_path(artifact.fetch("outputPath"))
 
       if (match = output_path.match(%r{\A\.agents/prompts/([^/]+)\.md\z}))
         name = match[1]
@@ -297,8 +309,8 @@ module AgentWorkbench
     end
 
     def reconcile_artifact!(artifact, registration, source_root, output_root)
-      source_file = safe_join(source_root, registration.fetch(:source_path))
-      output_file = safe_join(output_root, registration.fetch(:output_path))
+      source_file = ManagedPaths.safe_join(source_root, registration.fetch(:source_path))
+      output_file = ManagedPaths.safe_join(output_root, registration.fetch(:output_path))
       verify_same_file!(source_file, output_file, artifact_id(artifact), source_root, output_root)
 
       name = registration.fetch(:name)
@@ -322,11 +334,11 @@ module AgentWorkbench
     def reconcile_resources(source_file, output_file, exact_destination)
       source_directory = source_file.dirname
       output_directory = output_file.dirname
-      managed_files = real_relative_files(source_directory, source_directory) - ["SKILL.md"]
+      managed_files = ManagedPaths.relative_entries(source_directory, source_boundary: source_directory)
 
-      resources = managed_files.map do |relative_path|
-        source_resource = safe_join(source_directory, relative_path)
-        output_resource = safe_join(output_directory, relative_path)
+      resources = (managed_files - ["SKILL.md"]).map do |relative_path|
+        source_resource = ManagedPaths.safe_join(source_directory, relative_path)
+        output_resource = ManagedPaths.safe_join(output_directory, relative_path)
         verify_same_file!(source_resource, output_resource, relative_path, source_directory, output_directory)
         {
           "path" => relative_path,
@@ -336,7 +348,7 @@ module AgentWorkbench
       end
 
       if exact_destination
-        extras = relative_entries(output_directory) - real_relative_files(source_directory, source_directory)
+        extras = ManagedPaths.relative_entries(output_directory) - managed_files
         unless extras.empty?
           raise LockfileMigrationError, "Claude mirror contains unregistered files: #{extras.join(', ')}"
         end
@@ -385,10 +397,10 @@ module AgentWorkbench
     def verify_same_file!(expected, actual, label, expected_root, actual_root)
       raise LockfileMigrationError, "missing registered source: #{expected}" unless expected.file?
       raise LockfileMigrationError, "missing reconciled output for #{label}: #{actual}" unless actual.file?
-      if symlink_component?(expected, expected_root)
+      if ManagedPaths.symlink_component?(expected, expected_root)
         raise LockfileMigrationError, "registered source uses a symlink for #{label}: #{expected}"
       end
-      if symlink_component?(actual, actual_root)
+      if ManagedPaths.symlink_component?(actual, actual_root)
         raise LockfileMigrationError, "reconciled output uses a symlink for #{label}: #{actual}"
       end
       return if expected.binread == actual.binread
@@ -412,65 +424,15 @@ module AgentWorkbench
     end
 
     def normalize_preserved_artifact!(artifact)
-      artifact["sourcePath"] = normalize_path(artifact.fetch("sourcePath"))
-      artifact["outputPath"] = normalize_path(artifact.fetch("outputPath"))
+      artifact["sourcePath"] = ManagedPaths.normalize_path(artifact.fetch("sourcePath"))
+      artifact["outputPath"] = ManagedPaths.normalize_path(artifact.fetch("outputPath"))
       artifact.fetch("resourceManifest", []).each do |resource|
-        resource["path"] = normalize_path(resource.fetch("path"))
-      end
-    end
-
-    def relative_entries(directory)
-      return [] unless directory.directory? || directory.symlink?
-
-      directory.glob("**/*", File::FNM_DOTMATCH)
-        .select { |path| path.file? || path.symlink? }
-        .map { |path| path.relative_path_from(directory).to_s.tr("\\", "/") }
-        .sort
-    end
-
-    def real_relative_files(directory, boundary)
-      entries = directory.glob("**/*", File::FNM_DOTMATCH)
-      symlink = entries.find { |path| path.symlink? || symlink_component?(path, boundary) }
-      raise LockfileMigrationError, "registered source contains a symlink: #{symlink}" if symlink
-
-      entries.select(&:file?)
-        .map { |path| path.relative_path_from(directory).to_s.tr("\\", "/") }
-        .sort
-    end
-
-    def symlink_component?(path, boundary)
-      current = path
-      loop do
-        return true if current.symlink?
-        return false if current == boundary || current == current.parent
-
-        current = current.parent
+        resource["path"] = ManagedPaths.normalize_path(resource.fetch("path"))
       end
     end
 
     def checksum(path)
       "sha256:#{Digest::SHA256.file(path).hexdigest}"
-    end
-
-    def safe_join(root, relative_path)
-      normalized = normalize_path(relative_path)
-      candidate = (root / normalized).expand_path
-      root_prefix = "#{root.to_s.sub(/[\\\/]\z/, '')}#{File::SEPARATOR}"
-      return candidate if candidate == root || candidate.to_s.start_with?(root_prefix)
-
-      raise LockfileMigrationError, "path escapes root: #{relative_path}"
-    end
-
-    def normalize_path(path)
-      value = path.to_s.tr("\\", "/")
-      pathname = Pathname(value)
-      normalized = pathname.cleanpath.to_s.tr("\\", "/")
-      if value.empty? || normalized == "." || value.start_with?("//") || pathname.absolute? ||
-         value.match?(/\A[A-Za-z]:\//) || value.split("/").include?("..")
-        raise LockfileMigrationError, "unsafe repository-relative path: #{path}"
-      end
-
-      normalized
     end
 
     def validate_provenance!(manifest_digest, resolved_commit, reconciled_at)

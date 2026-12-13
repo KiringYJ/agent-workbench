@@ -4,24 +4,8 @@ source:
 
 profile: base
 
-modules:
-  - base
-  - prompting
-  - git
-  - repository-workspace
-  - security
-  - testing
-  - review
-  - workflows
-
-targets:
-  guide: true
-  claude: true
-  codex: true
-  antigravity: true
-  opencode: true
-  portable_prompts: true
-  portable_skills: true
+modules: []
+targets: {}
 
 preserve:
   project_file: AGENTS.md

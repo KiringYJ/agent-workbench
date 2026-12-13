@@ -9,10 +9,10 @@ description: Read, transcribe, summarize, or verify mathematical PDFs with high 
 
 ## Dispatch
 
-Use the tier, delivery boundary, and escalation rule for `math-pdf-reader` in
+Use the default tier and delivery boundary for `math-pdf-reader` in
 `AI_AGENT_GUIDE.md`'s **Skill Model and Reasoning Routing** table, and resolve
 the tier through the active platform binding. Literal navigation and metadata
-extraction are peripheral work; mathematical verification or interpretation is
+extraction are peripheral work. Use `technical` for non-mathematical artifact handling. Mathematical verification or interpretation is
 research-mathematics work, and main-theorem or adversarial proof audit is
 critical-proof work.
 

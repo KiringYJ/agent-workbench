@@ -12,7 +12,7 @@ A sync creates a small set of agent instruction files in your project:
 
 - `AI_AGENT_GUIDE.md` — shared generated guidance for agents.
 - `AGENTS.md` — your project instructions and the shared entrypoint for Codex, Claude Code, [Antigravity](https://antigravity.google/docs/customization-discovery/), OpenCode, and other compatible agents.
-- Project-scoped prompts and canonical Agent Skills under `.agents/`.
+- Three management prompts for sync, audit and repair under `.agents/prompts/` and canonical Agent Skills under `.agents/skills/`.
 - Generated `.claude/skills/` discovery mirrors when the Claude target is enabled; Codex, Antigravity, and OpenCode use `.agents/skills/` directly.
 - Platform routing bindings that map the guide's five workload tiers to each runtime's models and effort levels: `.claude/rules/agent-routing.md` with tier subagents in `.claude/agents/` for Claude Code, `.codex/agent-routing.md` for Codex, and `.agents/rules/antigravity-routing.md` for Antigravity.
 - `.agent-workbench.lock.json` — an agent-owned provenance ledger that records the last successful sync baseline.
@@ -56,9 +56,30 @@ The agent will choose from these profiles based on the project:
 
 Profiles are convenience compositions of independently registered modules. A non-Vue browser UI can select `frontend`, a Vue project without Vuetify can select `vue`, and only a project that actually uses Vuetify should select `vue-vuetify` or explicitly add the `frameworks/vuetify` module in `.agent-workbench.yaml`.
 
+### Customize a profile
+
+The selected profile supplies the defaults. In `.agent-workbench.yaml`, list only extra modules and target overrides. For example, this project includes Playwright MCP setup guidance and disables Claude outputs.
+
+```yaml
+source:
+  repo: KiringYJ/agent-workbench
+  branch: main
+profile: frontend
+modules:
+  - tools/playwright
+targets:
+  claude: false
+```
+
+Sync preserves module order from parent to child to project, keeping the first occurrence. Target overrides apply by key, including explicit `false` values. The starter uses `modules: []` and `targets: {}` to inherit everything. Existing expanded configurations remain valid and keep their explicit choices.
+
 Install is the first sync: the same workflow creates missing files, writes `.agent-workbench.yaml` as human-owned desired configuration, and writes `.agent-workbench.lock.json` as the agent-owned sync baseline. After the first sync, fill in `AGENTS.md` with your project's architecture, build commands, test commands, important files, domain terms, and project-specific constraints.
 
 ## Common tasks
+
+### Run a portable workflow
+
+Ask for `commit-workflow`, `loop-until-done`, `linus-review`, `guardrail-authoring` or `skill-authoring`, or open `.agents/skills/<name>/SKILL.md` directly. Follow the entrypoint's links when a stage requires additional evidence or instructions.
 
 ### Integrate a linked ChatGPT conversation
 
@@ -73,7 +94,9 @@ tasks, opt in from `AGENTS.md`.
 
 ### Update an already-synced project
 
-Run the current upstream full sync once to migrate `AI_AGENT_PROJECT.md` into `AGENTS.md`. Sync preserves the original file until you approve its removal. If both files contain custom instructions, sync reports the overlap for review. Future syncs leave your `AGENTS.md` intact.
+Use the current upstream sync prompt for the first upgrade. It reads both compact and older manifests. Old copies of the five workflow prompts may appear as removal candidates. Sync preserves them until you confirm deletion. The original upstream URLs point to the skills. If `portable_skills` is disabled, confirm you have a replacement before retiring local prompts.
+
+A full sync also migrates `AI_AGENT_PROJECT.md` into `AGENTS.md`. Sync preserves the original file until you approve its removal. If both files contain custom instructions, sync reports the overlap for review. Future syncs leave your `AGENTS.md` intact.
 
 Google support now targets Antigravity. Full sync renames `targets.gemini` to `targets.antigravity`, preserving an explicit opt-out. Review any old `GEMINI.md` and `.gemini/agent-routing.md` before approving removal. Antigravity can still read an existing `GEMINI.md` alongside `AGENTS.md`.
 
@@ -125,6 +148,8 @@ Most users do not need the repository internals. If you are changing the workben
 - `AGENTS.md` for project architecture and verification expectations.
 - `manifest.yaml` for registered modules, profiles, templates, prompts, and skills.
 - `guide/`, `profiles/`, `templates/`, `prompts/`, and `skills/` for the source content used by sync.
+
+The [sync prompt](prompts/sync-agent-workbench.md#manifest-resolution) defines how registered names resolve to files. Keep explicit paths for templates. The Ruby helpers share `managed_paths.rb` and must travel together. `legacy_prompts` is migration metadata, excluded from new installs.
 
 Verify changes with Ruby and Python 3.11 or newer; no third-party packages are required. The contract suite includes fixture-driven v1 ledger migration and managed-skill mirror checks:
 
