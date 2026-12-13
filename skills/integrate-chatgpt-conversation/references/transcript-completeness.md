@@ -26,11 +26,16 @@ per-conversation evidence record in working context. Record the exact identity,
 retrieval surface, first and last turn identifiers or opening excerpts, how the
 history start was established or validly reused, observed counts and their
 units (messages or paired turns), pagination boundary, unresolved truncation,
-and attachment limits.
-Put this boundary in an existing disposition record when one is being updated;
-do not create a new artifact merely for the record. A coverage matrix built
-from a recent-turn window cannot certify the whole conversation unless that
-window joins a complete retained prefix through the verified overlap.
+and attachment limits. A coverage matrix built from a recent-turn window
+cannot certify the whole conversation unless that window joins a complete
+retained prefix through the verified overlap.
+
+Keep retrieval evidence and review history in working context by default.
+Write these details to a file only when the user or project rules explicitly
+require them and the current request authorizes that write. An existing
+[disposition record](downstream-integration.md#disposition-records) alone
+does not justify adding a retrieval log. Report any limits that affect the
+requested result.
 
 If a user correction or another surface reveals earlier missing turns,
 invalidate the prior completeness claim and whole-source coverage clearance.

@@ -37,8 +37,8 @@ especially when asked for its latest rounds.
    through that boundary, or if its original history-start or body-completeness
    evidence is missing.
 
-Record the reused prefix's capture boundary and verification date, the live
+As part of the [completeness evidence](transcript-completeness.md#completeness-evidence-and-invalidation),
+record the reused prefix's capture boundary and verification date, the live
 overlap identities and content check, the newly retrieved range, and the latest
-turn. Distinguish reused evidence from freshly read text; do not claim that the
-whole history was re-read. Keep this in working context or an existing
-disposition record being updated, without creating a tracking file by default.
+turn. Distinguish reused evidence from freshly read text. Do not claim that
+the whole history was re-read.

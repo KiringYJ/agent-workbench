@@ -113,6 +113,20 @@ After establishing a complete transcript, use the following sequence.
 - Apply downstream changes only within the user's current scope and the active project's rules. Retrieval alone does not authorize unrelated edits, external writes, broad audits, or additional workflows.
 - Preserve uncertainty and attribution. Distinguish what the transcript states, what independent evidence supports, and what remains unresolved.
 
+### Disposition records
+
+When the requested work includes a project disposition record, follow the
+project's format and group decisions by issue. State the original proposal
+and link to the source message or conversation when known and appropriate
+for the intended readers. Explain the decisive reason for rejecting,
+narrowing, correcting, or deferring it. Give the correction or the conditions
+under which the proposal would hold. If later evidence resolves the issue,
+update the entry with the repair and its scope.
+
+Mention a missing source or attachment when it explains why a decision
+remains open. Follow the [completeness evidence rules](transcript-completeness.md#completeness-evidence-and-invalidation)
+for retrieval details and review history.
+
 ## Downstream completion
 
 Verify the source inventory against the accessible transcript, including each
