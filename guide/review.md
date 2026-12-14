@@ -20,7 +20,3 @@ Treat these as blockers unless the user explicitly accepts the risk:
 - Broad rewrites, dependencies, abstractions, or optimizations without evidence they are needed.
 - Fixes without a supported causal explanation, targeted verification, or correctness argument.
 - Duplicated policy in vendor entrypoints or an agent sync that changes application source.
-
-## Summary Standard
-
-Final summaries should include changed files grouped by purpose, verification commands and results, preserved manual content, and remaining risks or follow-up items.

@@ -21,7 +21,7 @@ By default, those files are repository-tracked project configuration. Keep them 
 
 It does **not** require marketplace installs, global configuration, git submodules, plugins, or machine-local paths.
 
-The base profile incorporates OpenAI's [GPT-6 Astra prompting guidance](https://developers.openai.com/api/docs/guides/latest-model/gpt-6-astra.md#prompting-best-practices), checked on 2026-09-05: complete authorized work, resolve instruction conflicts, communicate clearly, delegate useful independent work, and calibrate verification to the change. The canonical guidance remains vendor-neutral; model-specific settings stay in vendor configuration.
+The base profile draws on OpenAI's [GPT-6.3 Astra prompting guidance](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md#prompting-best-practices), reviewed on 2026-12-15. It covers independent judgment, task completion, progress updates and writing for the intended audience. The frontend profile adds motion checks for animation work. Model settings stay in platform bindings.
 
 ## Quick start
 
@@ -162,6 +162,8 @@ git diff --stat
 
 When changing the OpenAI credit runner, run its offline regression checks with
 `pwsh -NoProfile -File test/openai_api_credits_test.ps1`.
+
+For prompt changes, use the [behavior comparison cases](test/prompt-evaluation.md) to evaluate responses separately from the structural contract suite.
 
 ## License
 

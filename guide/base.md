@@ -22,9 +22,8 @@ All artifacts committed to a repository must be written in English: code, commen
 1. Read `AGENTS.md` and follow its pointer to `AI_AGENT_GUIDE.md`.
 2. Inspect the current implementation and relevant working-tree state.
 3. For non-trivial work, state or internally maintain a short plan covering scope, verification, and risk.
-4. Make the minimal change and run the checks documented in `AGENTS.md`.
-5. Review the diff for accidental edits, secrets, generated noise, and stale documentation.
-6. Report changed files, verification evidence, and any remaining risks.
+4. For authorized edits, make the minimal change and run the checks documented in `AGENTS.md`.
+5. Review any diff for accidental edits, secrets, generated noise, and stale documentation.
 
 ## Naming and Structure
 

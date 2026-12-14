@@ -208,10 +208,9 @@ class WorkbenchContractsTest < Minitest::Test
     paths.each { |path| refute_includes (ROOT / path).read, "AI_AGENT_PROJECT.md", path }
   end
 
-  def test_core_execution_and_reporting_contracts_remain_canonical
+  def test_core_execution_and_git_safeguards_remain_canonical
     guide = (ROOT / "AI_AGENT_GUIDE.md").read
     assert_match(/non-trivial work, state or internally maintain a short plan/i, guide)
-    assert_match(/final summaries.*changed files.*verification commands.*preserved manual content.*remaining risks/im, guide)
     assert_match(/working-tree changes as user-owned/i, guide)
     assert_match(/never bypass hooks/i, guide)
   end

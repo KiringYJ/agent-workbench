@@ -15,7 +15,7 @@
 
 - Answer, review, diagnosis, and planning requests authorize inspection and reporting; implementation requests authorize the requested local edits and relevant non-destructive validation.
 - Require authorization for external writes, destructive or irreversible actions, material costs, credential-gated actions, or material scope expansion. Reuse authorization already given for the same action.
-- Finish authorized preparation and validation before requesting missing approval, keep the gated action pending, and continue independent in-scope work. Do not invent gates for hypothetical risks.
+- If a blocker affects part of the task, pause only the affected actions. Complete and verify independent authorized work. Before requesting missing approval, finish permitted preparation and validation. Do not invent gates for hypothetical risks.
 - Modify only in-scope files and preserve unrelated or concurrent working-tree changes as user-owned.
 - Do not modify application source code during an agent-workbench sync unless the user separately requests application changes.
 - Do not install dependencies, plugins, marketplaces, extensions, or global/user-scope configuration as part of instruction sync.

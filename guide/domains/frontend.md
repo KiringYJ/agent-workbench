@@ -11,12 +11,13 @@
 
 ## Component and Markup Discipline
 
-- Use design-system components for controls, feedback, navigation, overlays, and repeated surfaces when suitable components exist.
 - Keep native semantic elements when they provide real document structure or accessibility. Do not replace meaningful headings, landmarks, lists, links, or form semantics with generic layout wrappers.
-- Do not recreate a component-library button, input, select, checkbox, dialog, menu, tab, card, alert, chip, or progress indicator with custom markup and CSS.
-- Prefer component APIs, slots, theme tokens, and utility classes before adding custom wrappers or CSS.
-- Add custom CSS only for behavior the design system cannot express. Keep the exception narrow and explain it in the implementation summary.
-- For non-trivial work, state a short responsibility map: which component owns data and orchestration, which components own reusable presentation, and which public props, events, routes, or APIs must remain stable.
+- Prefer component APIs, slots, theme tokens and utilities. Limit custom markup and CSS to gaps in the design system. Explain departures that affect behavior, accessibility or maintenance.
+- When changing component boundaries, clarify who owns data, orchestration and presentation, and identify affected public interfaces.
+
+## Code-Driven Animation
+
+For animation work, define the intended motion, timing and physical constraints in the project's chosen tools. When playback or rendered frames are available, inspect transitions and contact points across frames. Check for unintended sliding, jumps or distortion against the intended style.
 
 ## Responsive Layout and Input Capability
 
