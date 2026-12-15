@@ -52,3 +52,14 @@ Apply these defaults only to installed skills. A routing entry does not enable a
 | `openai-api-credits` | `technical` | Parent-bound tool |
 | `skill-authoring` | `technical` | Bounded child |
 | `sync-agent-workbench` | `peripheral` | Leader workflow |
+| `math-research`, `math-paper-reproduction` | `research-math` | Leader workflow |
+| `lean-workflow` | `technical` | Bounded child |
+| `lean-statement-audit` | `research-math` | Bounded child |
+| `lean-project-architecture`, `lean-elaboration` | `technical` | Bounded child |
+| `math-databases` | `technical` | Leader workflow |
+| `lmfdb-query`, `connect-mcp-server`, `prove2me`, `tauceti-contribute` | `technical` | Parent-bound tool |
+| `zbmath-query`, `oeis-query` | `peripheral` | Bounded child |
+| `erdos-problems-query`, `findstat-query`, `graph-catalogs-query`, `hops-query`, `ljcr-query`, `optimization-constants-query` | `peripheral` | Bounded child |
+| `character-tables-query`, `dart-query`, `gap-groups-query` | `peripheral` | Bounded child |
+| `knotinfo-query`, `pi-base-query`, `polydb-query`, `snappy-query` | `peripheral` | Bounded child |
+| `busy-beaver-query`, `csplib-query`, `eczoo-query`, `tptp-query` | `peripheral` | Bounded child |

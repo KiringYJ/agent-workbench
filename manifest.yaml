@@ -77,6 +77,36 @@ portable_skills:
   - integrate-chatgpt-conversation
   - math-pdf-reader
   - openai-api-credits
+  - math-research
+  - math-paper-reproduction
+  - lean-workflow
+  - lean-statement-audit
+  - lean-project-architecture
+  - lean-elaboration
+  - math-databases
+  - zbmath-query
+  - oeis-query
+  - lmfdb-query
+  - erdos-problems-query
+  - findstat-query
+  - graph-catalogs-query
+  - hops-query
+  - ljcr-query
+  - optimization-constants-query
+  - character-tables-query
+  - dart-query
+  - gap-groups-query
+  - knotinfo-query
+  - pi-base-query
+  - polydb-query
+  - snappy-query
+  - busy-beaver-query
+  - csplib-query
+  - eczoo-query
+  - tptp-query
+  - prove2me
+  - tauceti-contribute
+  - connect-mcp-server
 
 # Core is always selected when portable skills are enabled.
 skill_packs:
@@ -91,3 +121,43 @@ skill_packs:
     - openai-api-credits
   review:
     - linus-review
+  math-research:
+    - math-research
+    - math-paper-reproduction
+  lean:
+    - lean-workflow
+    - lean-statement-audit
+    - lean-project-architecture
+    - lean-elaboration
+  math-databases:
+    - math-databases
+    - zbmath-query
+    - oeis-query
+  number-theory:
+    - lmfdb-query
+  combinatorics:
+    - erdos-problems-query
+    - findstat-query
+    - graph-catalogs-query
+    - hops-query
+    - ljcr-query
+    - optimization-constants-query
+  algebra:
+    - character-tables-query
+    - dart-query
+    - gap-groups-query
+  geometry-topology:
+    - knotinfo-query
+    - pi-base-query
+    - polydb-query
+    - snappy-query
+  computation:
+    - busy-beaver-query
+    - csplib-query
+    - eczoo-query
+    - tptp-query
+  collaboration:
+    - prove2me
+    - tauceti-contribute
+  mcp:
+    - connect-mcp-server

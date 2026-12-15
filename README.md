@@ -77,9 +77,31 @@ Install is the first sync: the same workflow creates missing files, writes `.age
 
 ### Choose optional skill packs
 
-Projects with portable skills enabled receive eight `core` skills. An omitted or empty `skill_packs` list adds nothing. When upgrading from a pre-pack installation, include `review` to keep receiving updates to `linus-review`. The shared guide retains its general code review checklist for all profiles.
+Projects with portable skills enabled receive eight `core` skills. An omitted or empty `skill_packs` list adds nothing. To reproduce papers and check formalizations, add this top-level setting to `.agent-workbench.yaml` and request a full sync from the matching workbench revision.
+
+```yaml
+skill_packs: [math-research, lean, math-databases, number-theory]
+```
+
+| Pack | Adds |
+| --- | --- |
+| `review` | `linus-review` for a strict maintainer review |
+| `math-research` | Proof search and review with a claims ledger, paper reproduction |
+| `lean` | Lean proof development, statement audits, project architecture and profiling |
+| `math-databases` | Database selection and cross-references, zbMATH Open and OEIS |
+| `number-theory` | LMFDB lookups and read-only queries |
+| `combinatorics` | Erdős problems, FindStat, graph catalogs, HOPS, La Jolla designs and optimization constants |
+| `algebra` | GAP group libraries, character tables and DaRT |
+| `geometry-topology` | KnotInfo, π-Base, polyDB and SnapPy |
+| `computation` | Busy Beaver, CSPLib, Error Correction Zoo and TPTP |
+| `collaboration` | Prove2Me and Tau Ceti contribution workflows |
+| `mcp` | Project-scoped MCP connections and diagnostics |
+
+When upgrading from a pre-pack installation, include `review` to keep receiving updates to `linus-review`. The shared guide retains its general code review checklist for all profiles.
 
 Packs combine in [manifest](manifest.yaml) order. Each works independently. Removing a pack stops future syncs for its exclusive skills. Existing files remain discoverable until you approve removal. Setting `targets.portable_skills: false` disables skill sync entirely. Use the current sync prompt and helpers together, since older tools can interpret every registered skill as enabled.
+
+Sync copies reviewed local files. It does not contact the Open Math OS catalog, install software, connect services or publish contributions. Query scripts use Python's standard library. Specialized workflows may need an existing Lean toolchain, GAP, SnapPy or MCP support. Check each skill's data terms before sharing results.
 
 ## Common tasks
 
@@ -157,7 +179,7 @@ Most users do not need the repository internals. If you are changing the workben
 
 The [sync prompt](prompts/sync-agent-workbench.md#manifest-resolution) defines how registered names resolve to files. Keep explicit paths for templates. The Ruby helpers share `managed_paths.rb` and must travel together. `legacy_prompts` is migration metadata, excluded from new installs.
 
-Preview a project's selection without writing files with `ruby skills/sync-agent-workbench/scripts/verify_skill_mirror.rb . <consumer-root> --list`. Omit `--list` to verify an installed selection, or use `--claude` to check both copies.
+Preview a project's selection without writing files with `ruby skills/sync-agent-workbench/scripts/verify_skill_mirror.rb . <consumer-root> --list`. Omit `--list` to verify an installed selection, or use `--claude` to check both copies. See [upstream sources and maintenance](skills/SOURCES.md) before updating an imported skill.
 
 Verify changes with Ruby and Python 3.11 or newer; no third-party packages are required. The contract suite includes fixture-driven v1 ledger migration and managed-skill mirror checks:
 
@@ -175,4 +197,4 @@ For prompt changes, use the [behavior comparison cases](test/prompt-evaluation.m
 
 ## License
 
-MIT
+The workbench's original material uses the [MIT license](LICENSE). Imported skills and fixtures retain their individual [licenses and notices](skills/SOURCES.md).

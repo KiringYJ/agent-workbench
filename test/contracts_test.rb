@@ -266,6 +266,43 @@ class WorkbenchContractsTest < Minitest::Test
     end
   end
 
+  def test_imported_skill_packages_retain_pins_and_licenses
+    # The reviewed upstream set is independent of which packs install by default.
+    imports = %w[
+      lean-workflow lean-statement-audit lean-project-architecture lean-elaboration
+      math-research math-paper-reproduction math-databases connect-mcp-server tauceti-contribute
+      busy-beaver-query character-tables-query csplib-query dart-query eczoo-query
+      erdos-problems-query findstat-query gap-groups-query graph-catalogs-query hops-query
+      knotinfo-query ljcr-query lmfdb-query oeis-query optimization-constants-query
+      pi-base-query polydb-query snappy-query tptp-query zbmath-query
+    ]
+    apache = (ROOT / "skills/zbmath-query/LICENSE").read
+    attribution = (ROOT / "skills/lean-workflow/LICENSE").read
+    assert_equal "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30", Digest::SHA256.hexdigest(apache)
+    assert_equal "9e5f1b3c610b9c2da5c313bf81d577a7d1acec686bdb0384edefa6df0f90cd94", Digest::SHA256.hexdigest(attribution)
+    imports.each do |name|
+      entry = ROOT / MANIFEST.fetch("portable_skills").fetch(name)
+      directory = entry.dirname
+      notice = directory / "NOTICE.md"
+      source = name == "math-research" ? "siege-workflow" : name
+      provenance = entry.read + (notice.file? ? notice.read : "")
+      assert_match %r{https://skills\.openmathmodel\.org/_versions/#{Regexp.escape(source)}/[0-9a-f]{64}/SKILL\.md}, provenance, name
+      if name.start_with?("lean-")
+        assert_equal attribution, (directory / "LICENSE").read, name
+        assert_equal apache, (directory / "LICENSES/Apache-2.0.txt").read, name
+        assert_path_exists notice
+      else
+        assert_equal apache, (directory / "LICENSE").read, name
+      end
+    end
+    %w[math-research math-paper-reproduction dart-query graph-catalogs-query hops-query
+       ljcr-query optimization-constants-query].each do |name|
+      assert_path_exists ROOT / "skills" / name / "NOTICE.md"
+    end
+    assert_path_exists ROOT / "skills/dart-query/LICENSES/RingApp-MIT.txt"
+    assert_path_exists ROOT / "skills/hops-query/LICENSES/HOPS-MIT.txt"
+  end
+
   def test_shared_routing_names_tiers_without_platform_settings
     routing = shared_routing_text
     tiers = markdown_table(routing, "| Tier | Selection rule |").map(&:first)
