@@ -5,6 +5,7 @@ source:
 profile: base
 
 modules: []
+skill_packs: []
 targets: {}
 
 preserve:

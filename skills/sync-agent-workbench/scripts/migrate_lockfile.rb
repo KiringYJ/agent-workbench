@@ -52,6 +52,9 @@ module AgentWorkbench
       end
 
       known_prompts = prompt_paths.merge(legacy_prompts)
+      config = ManagedPaths.workflow_config(manifest, source_root, output_root)
+      targets = config.fetch("targets")
+      selected = skill_paths.empty? ? {} : ManagedPaths.selected_skills(manifest, config)
       migrated = deep_copy(lockfile)
       migrated_scopes = []
 
@@ -63,15 +66,21 @@ module AgentWorkbench
         end
 
         registration = classify_artifact(artifact, known_prompts, skill_paths)
-        if registration[:kind] == "portable_prompt" && legacy_prompts.key?(registration[:name])
-          # A retired prompt keeps its historical checksums, even if edited or absent downstream.
-          unless artifact["kind"] == registration[:kind] && artifact["scope"] == registration[:scope]
+        if registration[:kind] == "portable_prompt"
+          retired = legacy_prompts.key?(registration[:name])
+          if retired && (artifact["kind"] != registration[:kind] || artifact["scope"] != registration[:scope])
             raise LockfileMigrationError, "legacy prompt kind or scope mismatch: #{artifact_id(artifact)}"
           end
+          active = !retired && targets.fetch("portable_prompts", true)
+        else
+          active = selected.key?(registration[:name])
+          active &&= targets.fetch("claude", true) if registration[:mirror] == "claude"
+        end
+
+        normalize_identity!(artifact, registration)
+        unless active
+          # Retired and deselected outputs keep their historical checksums.
           normalize_preserved_artifact!(artifact)
-          artifact["id"] = artifact_identity(registration)
-          artifact["name"] = registration[:name]
-          strip_legacy_metadata(artifact)
           next
         end
 
@@ -308,27 +317,28 @@ module AgentWorkbench
       }
     end
 
+    def normalize_identity!(artifact, registration)
+      artifact["id"] = artifact_identity(registration)
+      artifact["kind"] = registration.fetch(:kind)
+      artifact["scope"] = registration.fetch(:scope)
+      artifact["name"] = registration.fetch(:name)
+      artifact["sourcePath"] = registration.fetch(:source_path)
+      artifact["outputPath"] = registration.fetch(:output_path)
+      strip_legacy_metadata(artifact)
+    end
+
     def reconcile_artifact!(artifact, registration, source_root, output_root)
       source_file = ManagedPaths.safe_join(source_root, registration.fetch(:source_path))
       output_file = ManagedPaths.safe_join(output_root, registration.fetch(:output_path))
       verify_same_file!(source_file, output_file, artifact_id(artifact), source_root, output_root)
 
-      name = registration.fetch(:name)
-      mirror = registration.fetch(:mirror)
-      artifact["id"] = artifact_identity(registration)
-      artifact["kind"] = registration.fetch(:kind)
-      artifact["scope"] = registration.fetch(:scope)
-      artifact["name"] = name
-      artifact["sourcePath"] = registration.fetch(:source_path)
-      artifact["outputPath"] = registration.fetch(:output_path)
       artifact["sourceChecksum"] = checksum(source_file)
       artifact["lastAppliedOutputChecksum"] = checksum(output_file)
       artifact["resourceManifest"] = if registration.fetch(:kind) == "portable_skill"
-                                       reconcile_resources(source_file, output_file, mirror == "claude")
+                                       reconcile_resources(source_file, output_file, registration[:mirror] == "claude")
                                      else
                                        []
                                      end
-      strip_legacy_metadata(artifact)
     end
 
     def reconcile_resources(source_file, output_file, exact_destination)

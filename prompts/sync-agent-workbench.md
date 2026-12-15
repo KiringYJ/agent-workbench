@@ -78,9 +78,8 @@ For malformed YAML, JSON or TOML, report the parse error and preserve the origin
   - new sibling backups of malformed managed configuration only under **Repair mode**
   - `.agent-workbench.lock.json`
   - `.agents/prompts/<registered-prompt>.md`
-  - `.agents/skills/<registered-skill>/SKILL.md`
-  - `.agents/skills/<registered-skill>/scripts/**`, `.agents/skills/<registered-skill>/references/**`, and `.agents/skills/<registered-skill>/assets/**` when present in the workbench source
-  - `.claude/skills/<registered-skill>/**` when `targets.claude: true`, as an exact generated mirror of the registered portable skill directory
+  - `.agents/skills/<registered-skill>/SKILL.md` and the selected skill's exact registered resources, including `LICENSE`, `LICENSES/**`, `NOTICE.md`, `scripts/**`, `references/**` and `assets/**` when present
+  - `.claude/skills/<registered-skill>/**` when `targets.claude: true`, as an exact generated mirror of each selected portable skill directory
   - exact local `.git/info/exclude` entries that hide managed paths listed in this prompt, only to remove those stale entries when the repository uses Git
   - exact `.gitignore` entries that hide managed paths listed in this prompt, only to remove those stale entries while preserving all unrelated rules and comments
 
@@ -140,7 +139,7 @@ The `workspace-config` module identifier and orphan-branch layout are retired. T
    - selected `profiles/*.yaml`
    - selected `guide/**/*.md`
    - registered `templates`, including every `*.md.tpl` file in the registered `claude_tier_agents` directory
-   - registered `portable_prompts` and `portable_skills` from `manifest.yaml`
+   - registered `portable_prompts` and the selected subset of `portable_skills` from `manifest.yaml`
 
 ### Manifest resolution
 
@@ -156,6 +155,14 @@ Use only registered names. A compact list of names expands as follows.
 Accept older `name: {path: ...}` maps per section. Templates always use explicit paths. Reject duplicate names, invalid entries, unsafe paths and symlinked managed resources. Compact names consist of lowercase letters and digits in hyphen-separated groups. Only module names may have multiple such components joined by `/`. Use the same rules as `skills/sync-agent-workbench/scripts/managed_paths.rb`. Keep this file beside both Ruby helpers when running them.
 
 `legacy_prompts` lists former names for migration only. Never install or refresh these compatibility pointers. Existing downstream copies remain subject to the normal classification and confirmation rules. Direct users of retired prompts to their canonical skills. Report unavailable replacements if portable skills are disabled.
+
+### Skill selection
+
+When the effective `portable_skills` target is enabled, select `core` plus the packs explicitly listed in the project's top-level `skill_packs` (default `[]`). No profile or task implicitly selects optional packs. Resolve the union in `portable_skills` registration order. The manifest's `skill_packs` maps compact names to nonempty lists of registered skill names. Reject unknown names, malformed lists or duplicates within a list before writing. Older manifests without packs select all registered skills only when no packs are requested.
+
+Use `ruby skills/sync-agent-workbench/scripts/verify_skill_mirror.rb <workbench-root> <consumer-root> --list` from the pinned source to preview names for the saved config. If unavailable, apply the same rules manually. Apply selection before comparing, installing, auditing, repairing or verifying skills. Preserve deselected files and ledger evidence under **deselected by local config**, even if a skill remains discoverable on disk. Use the complete registry for historical identity checks. Do not download third-party code or run bundled tools during sync.
+
+Both Ruby helpers use saved project settings. When an in-memory override changes the effective workflow targets or selected skills, treat the helpers as unavailable for that run. Apply the migration and verification rules below to the resolved set directly. Never persist an override outside the requested mode or accept a check against a different selection.
 
 ## Provenance ledger and removal detection
 
@@ -242,7 +249,7 @@ Write the ledger deterministically so every agent records the same sync the same
 | `portable_prompt` | `portable_prompts` | `portable_prompt:<name>` | registered name | registered path | `agent-workbench: managed portable-prompt` |
 | `portable_skill` | `portable_skills` | `portable_skill:<name>`, or `portable_skill:<name>:claude` for the `.claude/skills/` mirror | registered name | registered `SKILL.md` path | `agent-workbench: managed portable-skill` |
 
-- `resourceManifest` lists every other file in a registered skill directory (`scripts/`, `references/`, `assets/`), sorted by `path` in byte order, as `path`, `sourceChecksum`, and `lastAppliedOutputChecksum`. For the guide it lists every selected module in resolved order as `sourcePath` and `sourceChecksum`. It is empty for the other kinds.
+- `resourceManifest` lists every other file in the selected skill directory, including license texts and notices at every depth, sorted by `path` in byte order, as `path`, `sourceChecksum`, and `lastAppliedOutputChecksum`. For the guide it lists every selected module in resolved order as `sourcePath` and `sourceChecksum`. It is empty for the other kinds.
 - Order managed records by scope (`guide`, `entrypoints`, `portable_prompts`, `portable_skills`), then by `outputPath` in byte order.
 - After the ownership migration above, keep records for artifacts left on disk without regeneration unchanged after the managed records. This includes retired entrypoints, deselected targets and `managed: false` records. Only a confirmed deletion drops a record.
 - A new `retainedRemovals` entry has `id`, `outputPath`, `status`, `recordedAt`, and `reason`, in this order; keep existing entries as they are.
@@ -258,9 +265,9 @@ During a full sync, portable-workflows sync, or lockfile repair:
    - For a `legacy_prompts` entry, require matching kind and scope and derive the name from both normalized `prompts/<name>.md` and `.agents/prompts/<name>.md` paths. Reject a conflicting explicit name or overlap with active names. Only normalize the historical ID, name and paths and strip obsolete metadata. Preserve checksums and local files for removal classification. Never reconcile retired bytes or advance a scope solely for this exception. Reject unknown records.
 2. Preserve unrelated artifact records, pre-migration timestamps, and `retainedRemovals`. Portable-workflow checksums and resource manifests are replaced only with verified current provenance in step 5.
 3. Move managed Claude skill records into the `portable_skills` scope and use the canonical skill path as their source.
-4. Reconcile the registered prompt and skill files first. Then, when available, run `skills/sync-agent-workbench/scripts/migrate_lockfile.rb` with the resolved workbench manifest, consumer root, expected source repo/branch/requested ref, real manifest digest, resolved commit, and reconciliation timestamp. The expected source identity must match the v1 ledger; otherwise stop with source changed / migration required. Write to a new sibling temporary path, never over the live ledger.
+4. Reconcile the selected prompt and skill files first. For deselected skills, disabled mirrors or disabled prompts, normalize the registered identity and preserve historical checksums, resource evidence and local files. Never advance a scope solely for inactive records. Then, when available, run `skills/sync-agent-workbench/scripts/migrate_lockfile.rb` with the resolved workbench manifest, consumer root, expected source repo/branch/requested ref, real manifest digest, resolved commit, and reconciliation timestamp. The expected source identity must match the v1 ledger; otherwise stop with source changed / migration required. Write to a new sibling temporary path, never over the live ledger.
 5. For active workflows the migration must verify current source/output bytes, reject destinations outside the exact registered portable-workflow paths, recompute workflow checksums and resource manifests, and preserve unrelated artifact records and retained evidence. A stale generated adapter is not valid v2 provenance.
-6. Drop the obsolete `vendor_adapters` scope and `capability`/`vendor` fields only after the affected portable workflow scope reconciles successfully.
+6. Drop the obsolete `vendor_adapters` scope and `capability`/`vendor` fields after verifying active outputs and mapping inactive records to their registered identities. Carry forward the old adapter baseline if there is no existing skill baseline. Advance it only for a successfully reconciled active scope.
 7. Inspect and parse the candidate, finish any other active-scope updates, and only then atomically replace the live ledger with schema version 2. The candidate is intermediate: before it replaces the live ledger, bring its envelope and the records of every scope this sync reconciled into the **Ledger record conventions** form, which adds `markerVersion` and drops other fields, and leave other records as preserved. Do not delete an unmatched or duplicate legacy artifact; classify it with the normal removal rules and request any required decision.
 
 ### Active scopes and baseline advancement
@@ -293,10 +300,10 @@ Use lockfile records plus the current resolved desired set as primary evidence. 
 
 Classify every candidate with one of these exact statuses:
 
-1. **confirmed upstream removal** — lockfile recorded a managed artifact, source identity still matches, current desired set omits it, and local checksum matches the last applied output or the local output is already gone.
+1. **confirmed upstream removal** — within the active scope, the lockfile recorded a managed artifact, source identity still matches, and the complete upstream registry or resource tree no longer provides it or explicitly retires it. The local output and resources match the last applied checksums or are already gone.
 2. **confirmed removal with local edits** — same as confirmed upstream removal, but local checksum or resource manifest differs from the lockfile. Default to keep/backup; do not include it in a broad safe delete-all choice unless explicitly selected.
 3. **suspected legacy removal** — no usable lockfile exists, but an objective managed ownership signal exists and the artifact is absent from the current upstream manifest. Say this is inferred, not confirmed by Git history.
-4. **deselected by local config** — the artifact exists or is lockfile-recorded, but the current profile/targets/sync mode no longer selects it. Do not call this an upstream removal.
+4. **deselected by local config** — the artifact exists or is lockfile-recorded, but the current profile, `skill_packs`, targets or sync mode no longer select it. This includes an existing `linus-review` installation when the project omits the `review` pack. Do not call this an upstream removal.
 5. **source changed / migration required** — source repo, branch, manifest digest, artifact id, or source path changed enough that comparison is unsafe. Stop removal classification for affected artifacts and ask for a migration/audit decision. Do not use the retired capability metadata alone as this evidence; apply the schema version 1 migration above first.
 6. **local unmanaged** — no lockfile record and no objective managed ownership signal. Preserve by default and do not present as an upstream-removal candidate.
 
@@ -434,7 +441,7 @@ Rules:
 
 ## Portable prompts and skills
 
-For each active workflow target, use **Manifest resolution** to map source names to project-local paths. In repair mode copy only files needing repair.
+For each active workflow target, use **Manifest resolution** and **Skill selection** to map selected names to project-local paths. In repair mode copy only files needing repair.
 
 - registered prompt -> `.agents/prompts/<name>.md`
 - registered skill entrypoint -> `.agents/skills/<name>/SKILL.md`
@@ -444,7 +451,7 @@ Rules:
 
 - Create only the selected workflow directories when missing. Check for collisions with unregistered local files before copying new resources. Preserve conflicts and report the affected scope as blocked.
 - Copy the managed prompt/skill content from the workbench source.
-- If a registered skill folder contains `scripts/`, `references/`, or `assets/`, copy those resources into `.agents/skills/<name>/`.
+- Copy every selected skill's registered resources byte for byte, preserving relative paths and all licenses and notices. Never deploy a partial package with missing attribution.
 - Do not delete unregistered local prompts or skills.
 - Do not overwrite files under `.agents/skills/<name>/` that are not part of the registered managed source skill.
 - Use real files and directories. Reject symlinked source or destination components before copying.
@@ -467,7 +474,7 @@ For audit, return only the read-only report above. For writing modes, end with a
 - Project instructions initialized, migrated, preserved, or awaiting a merge, and any retained legacy files.
 - Manual blocks preserved.
 - Platform routing bindings generated, skipped, or left in conflict. If this sync created `.claude/rules/` or `.claude/agents/`, tell Claude Code users to start a new session so the binding and tier subagents load.
-- Portable prompts and skills synced or skipped.
+- Portable prompts, selected skill packs and skills synced or skipped.
 - Any parse errors, skipped modules, malformed lockfile issues, retained removals, or assumptions.
 - Git tracking status for managed paths, exact stale ignore entries removed, any legacy-branch migration findings, and whether `.agent-workbench.lock.json` was created or updated.
 - Confirmation that no application source code, dependencies, global config, marketplace, plugin installation, or submodule was modified.

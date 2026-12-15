@@ -77,3 +77,17 @@ portable_skills:
   - integrate-chatgpt-conversation
   - math-pdf-reader
   - openai-api-credits
+
+# Core is always selected when portable skills are enabled.
+skill_packs:
+  core:
+    - sync-agent-workbench
+    - loop-until-done
+    - guardrail-authoring
+    - skill-authoring
+    - commit-workflow
+    - integrate-chatgpt-conversation
+    - math-pdf-reader
+    - openai-api-credits
+  review:
+    - linus-review

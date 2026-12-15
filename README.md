@@ -58,7 +58,7 @@ Profiles are convenience compositions of independently registered modules. A non
 
 ### Customize a profile
 
-The selected profile supplies the defaults. In `.agent-workbench.yaml`, list only extra modules and target overrides. For example, this project includes Playwright MCP setup guidance and disables Claude outputs.
+The selected profile supplies the defaults. In `.agent-workbench.yaml`, list extra modules, optional skill packs and target overrides. For example, this project includes Playwright MCP setup guidance and disables Claude outputs.
 
 ```yaml
 source:
@@ -75,11 +75,17 @@ Sync preserves module order from parent to child to project, keeping the first o
 
 Install is the first sync: the same workflow creates missing files, writes `.agent-workbench.yaml` as human-owned desired configuration, and writes `.agent-workbench.lock.json` as the agent-owned sync baseline. After the first sync, fill in `AGENTS.md` with your project's architecture, build commands, test commands, important files, domain terms, and project-specific constraints.
 
+### Choose optional skill packs
+
+Projects with portable skills enabled receive eight `core` skills. An omitted or empty `skill_packs` list adds nothing. When upgrading from a pre-pack installation, include `review` to keep receiving updates to `linus-review`. The shared guide retains its general code review checklist for all profiles.
+
+Packs combine in [manifest](manifest.yaml) order. Each works independently. Removing a pack stops future syncs for its exclusive skills. Existing files remain discoverable until you approve removal. Setting `targets.portable_skills: false` disables skill sync entirely. Use the current sync prompt and helpers together, since older tools can interpret every registered skill as enabled.
+
 ## Common tasks
 
 ### Run a portable workflow
 
-Ask for `commit-workflow`, `loop-until-done`, `linus-review`, `guardrail-authoring` or `skill-authoring`, or open `.agents/skills/<name>/SKILL.md` directly. Follow the entrypoint's links when a stage requires additional evidence or instructions.
+Ask for `commit-workflow`, `loop-until-done`, `guardrail-authoring` or `skill-authoring`, or open `.agents/skills/<name>/SKILL.md` directly. Follow the entrypoint's links when a stage requires additional evidence or instructions.
 
 ### Integrate a linked ChatGPT conversation
 
@@ -150,6 +156,8 @@ Most users do not need the repository internals. If you are changing the workben
 - `guide/`, `profiles/`, `templates/`, `prompts/`, and `skills/` for the source content used by sync.
 
 The [sync prompt](prompts/sync-agent-workbench.md#manifest-resolution) defines how registered names resolve to files. Keep explicit paths for templates. The Ruby helpers share `managed_paths.rb` and must travel together. `legacy_prompts` is migration metadata, excluded from new installs.
+
+Preview a project's selection without writing files with `ruby skills/sync-agent-workbench/scripts/verify_skill_mirror.rb . <consumer-root> --list`. Omit `--list` to verify an installed selection, or use `--claude` to check both copies.
 
 Verify changes with Ruby and Python 3.11 or newer; no third-party packages are required. The contract suite includes fixture-driven v1 ledger migration and managed-skill mirror checks:
 

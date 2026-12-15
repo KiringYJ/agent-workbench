@@ -18,6 +18,103 @@ class ManagedPathsTest < Minitest::Test
   MIGRATION = AgentWorkbench::LockfileMigration
   MIGRATION_ERROR = AgentWorkbench::LockfileMigrationError
 
+  def test_packs_expand_in_registration_order_without_implicit_optional_skills
+    manifest = { "portable_skills" => %w[common a b c],
+                 "skill_packs" => { "core" => ["common"], "one" => %w[b a], "two" => %w[c b] } }
+    assert_equal ["common"], PATHS.selected_skills(manifest, {}).keys
+    assert_equal %w[common a b], PATHS.selected_skills(manifest, "skill_packs" => ["one"]).keys
+    assert_equal %w[common a b c], PATHS.selected_skills(manifest, "skill_packs" => %w[two one]).keys
+    assert_empty PATHS.selected_skills(manifest, "targets" => { "portable_skills" => false })
+    [nil, "one", ["missing"], ["../one"], [nil], %w[one one]].each do |bad|
+      assert_raises(PATHS::Error) { PATHS.selected_skills(manifest, "skill_packs" => bad) }
+    end
+    [{}, [], { "core" => [] }, { "core" => "common" }, { "core" => ["bad"] },
+     { "core" => %w[common common] }, { "core" => ["common"], "../bad" => ["a"] }].each do |bad|
+      assert_raises(PATHS::Error) { PATHS.selected_skills(manifest.merge("skill_packs" => bad), {}) }
+    end
+    legacy = manifest.except("skill_packs")
+    assert_equal %w[common a b c], PATHS.selected_skills(legacy, {}).keys
+    assert_raises(PATHS::Error) { PATHS.selected_skills(legacy, "skill_packs" => ["one"]) }
+  end
+
+  def test_optional_resources_follow_consumer_selection_across_both_mirrors
+    Dir.mktmpdir("agent-workbench-packs") do |directory|
+      workbench = Pathname(directory) / "workbench"
+      consumer = Pathname(directory) / "consumer"
+      FileUtils.cp_r(WORKBENCH, workbench)
+      manifest = { "portable_skills" => [SKILL, "extra"], "skill_packs" => { "core" => [SKILL], "math" => ["extra"] } }
+      (workbench / "manifest.yaml").write(YAML.dump(manifest))
+      %w[.agents .claude].each do |surface|
+        FileUtils.mkdir_p(consumer / surface)
+        FileUtils.cp_r(workbench / "skills", consumer / surface)
+      end
+      extra = workbench / "skills/extra"
+      FileUtils.mkdir_p(extra / "LICENSES")
+      %w[SKILL.md LICENSE NOTICE.md LICENSES/MIT.txt].each { |path| (extra / path).write(path) }
+      verify = -> { AgentWorkbench::SkillMirror.verify(workbench, consumer, claude: true) }
+      assert_empty verify.call
+      config = consumer / ".agent-workbench.yaml"
+      config.write("skill_packs: [math]\n")
+      assert_equal 8, verify.call.length
+      %w[.agents .claude].each { |surface| FileUtils.cp_r(extra, consumer / surface / "skills") }
+      assert_empty verify.call
+      (consumer / ".agents/skills/extra/LICENSE").delete
+      (consumer / ".claude/skills/extra/LICENSES/MIT.txt").write("changed")
+      assert_equal [".agents/skills/extra/LICENSE: missing managed file",
+                    ".claude/skills/extra/LICENSES/MIT.txt: content differs from registered source"], verify.call
+      config.write("skill_packs: []\n")
+      assert_empty verify.call
+      assert_path_exists consumer / ".claude/skills/extra/NOTICE.md"
+      config.write("skill_packs: [unknown]\n")
+      assert_raises(AgentWorkbench::SkillMirrorVerificationError) { verify.call }
+    end
+  end
+
+  def test_pack_preview_respects_inherited_target_and_project_override
+    Dir.mktmpdir("agent-workbench-profile") do |directory|
+      root = Pathname(directory)
+      (root / "manifest.yaml").write("profiles: [base, research]\nportable_skills: [one, two]\nskill_packs: {core: [one], lean: [two]}\n")
+      (root / "profiles").mkdir
+      (root / "profiles/research.yaml").write("extends: base\n")
+      base = root / "profiles/base.yaml"
+      base.write("targets: {portable_skills: false}\n")
+      config = root / ".agent-workbench.yaml"
+      config.write("profile: research\nskill_packs: [lean]\n")
+      assert_empty AgentWorkbench::SkillMirror.selection(root, root)
+      config.open("a") { |file| file.puts "targets: {portable_skills: true}" }
+      assert_equal %w[one two], AgentWorkbench::SkillMirror.selection(root, root).keys
+      base.write("extends: research\n")
+      assert_raises(AgentWorkbench::SkillMirrorVerificationError) { AgentWorkbench::SkillMirror.selection(root, root) }
+    end
+  end
+
+  def test_v1_migration_preserves_deselected_evidence_without_verifying_stale_outputs
+    Dir.mktmpdir("agent-workbench-disabled") do |directory|
+      consumer = Pathname(directory)
+      FileUtils.mkdir_p(consumer / ".agents")
+      FileUtils.cp_r(WORKBENCH / "skills", consumer / ".agents")
+      FileUtils.cp_r(WORKBENCH / "prompts", consumer / ".agents")
+      manifest = YAML.safe_load_file(WORKBENCH / "manifest.yaml")
+      ledger = fixture_ledger
+      old = ledger.fetch("installedArtifacts").last
+      config = consumer / ".agent-workbench.yaml"
+      config.write("targets: {claude: false}\n")
+      migrated = migrate(ledger, manifest, consumer)
+      mirror = migrated.fetch("installedArtifacts").last
+      assert_equal "portable_skill:#{SKILL}:claude", mirror.fetch("id")
+      %w[sourceChecksum lastAppliedOutputChecksum resourceManifest localEditEvidence].each do |field|
+        assert_equal old.fetch(field), mirror.fetch(field)
+      end
+      refute_path_exists consumer / ".claude"
+      config.write("targets: {portable_skills: false}\n")
+      migrated = migrate(ledger, manifest, consumer)
+      assert_equal ledger.dig("scopes", "portable_skills"), migrated.dig("scopes", "portable_skills")
+      assert_equal ledger["installedArtifacts"][-2]["sourceChecksum"], migrated["installedArtifacts"][-2]["sourceChecksum"]
+      config.write("targets: {claude: true}\n")
+      assert_raises(MIGRATION_ERROR) { migrate(ledger, manifest, consumer) }
+    end
+  end
+
   def test_manifest_resolves_compact_names_in_order_and_keeps_explicit_legacy_paths
     compact = {
       "modules" => %w[base tools/codex],

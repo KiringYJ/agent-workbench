@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "pathname"
+require "yaml"
 
 module AgentWorkbench
   module ManagedPaths
@@ -51,6 +52,72 @@ module AgentWorkbench
                  else "a sequence of names or a mapping"
                  end
       raise Error, "manifest #{section} must be #{expected}"
+    end
+
+    # Project targets override the nearest profile, then its ancestors.
+    # Pack choices belong only to the project.
+    def workflow_config(manifest, source_root, output_root)
+      file = output_root / ".agent-workbench.yaml"
+      raise Error, "unsafe project config" if file.symlink?
+
+      config = file.exist? ? YAML.safe_load_file(file) : {}
+      raise Error, "project config must be a mapping" unless config.is_a?(Hash)
+      profiles = manifest_paths(manifest, "profiles", required: false)
+      name = config.fetch("profile", "base") unless profiles.empty?
+      raise Error, "missing profile name" if !profiles.empty? && name.nil?
+      targets = config.fetch("targets", {})
+      raise Error, "targets must be a mapping" unless targets.is_a?(Hash)
+      seen = []
+      until name.nil?
+        raise Error, "profile cycle at #{name}" if seen.include?(name)
+        seen << name
+        path = safe_join(source_root, profiles.fetch(name) { raise Error, "unknown profile: #{name}" })
+        raise Error, "symlinked profile: #{name}" if symlink_component?(path, source_root)
+        profile = YAML.safe_load_file(path)
+        unless profile.is_a?(Hash) && profile.fetch("targets", {}).is_a?(Hash)
+          raise Error, "invalid profile: #{name}"
+        end
+        targets = profile.fetch("targets", {}).merge(targets)
+        name = profile["extends"]
+      end
+      raise Error, "targets must be booleans" unless targets.values.all? { |v| v == true || v == false }
+      config.merge("targets" => targets)
+    rescue Psych::Exception, SystemCallError => e
+      raise Error, e.message
+    end
+
+    # Keep the whole registry available to historical ledger migration.
+    # Only a current install, audit or mirror check uses this subset.
+    def selected_skills(manifest, config)
+      skills = manifest_paths(manifest, "portable_skills")
+      raise Error, "project config must be a mapping" unless config.is_a?(Hash)
+      targets = config.fetch("targets", {})
+      unless targets.is_a?(Hash) && [true, false].include?(targets.fetch("portable_skills", true))
+        raise Error, "targets.portable_skills must be a boolean"
+      end
+      return {} if targets["portable_skills"] == false
+
+      requested = config.fetch("skill_packs", [])
+      unless requested.is_a?(Array) && requested.uniq == requested
+        raise Error, "skill_packs must be a list of distinct pack names"
+      end
+      return skills if !manifest.key?("skill_packs") && requested.empty?
+
+      packs = manifest["skill_packs"]
+      raise Error, "manifest skill_packs must define core" unless packs.is_a?(Hash) && packs.key?("core")
+      packs.each do |name, members|
+        validate_name!(name, "skill_packs", COMPACT_NAME)
+        unless members.is_a?(Array) && !members.empty? && members.uniq == members
+          raise Error, "invalid skill list for pack #{name}"
+        end
+        unknown = members - skills.keys
+        raise Error, "unknown skills in #{name}: #{unknown.inspect}" unless unknown.empty?
+      end
+      unknown = requested - packs.keys
+      raise Error, "unknown skill packs: #{unknown.inspect}" unless unknown.empty?
+
+      selected = packs.values_at("core", *requested).flatten
+      skills.select { |name, _| selected.include?(name) }
     end
 
     def validate_name!(name, section, pattern)

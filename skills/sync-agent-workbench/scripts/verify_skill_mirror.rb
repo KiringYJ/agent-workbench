@@ -9,13 +9,21 @@ module AgentWorkbench
   module SkillMirror
     module_function
 
+    def selection(workbench_root, consumer_root)
+      source_root = Pathname(workbench_root).expand_path
+      manifest = YAML.safe_load_file(source_root / "manifest.yaml")
+      config = ManagedPaths.workflow_config(manifest, source_root, Pathname(consumer_root).expand_path)
+      ManagedPaths.selected_skills(manifest, config)
+    rescue ManagedPaths::Error, Psych::Exception, SystemCallError => e
+      raise SkillMirrorVerificationError, e.message
+    end
+
     def verify(workbench_root, consumer_root, claude: false)
       source_root = Pathname(workbench_root).expand_path
       output_root = Pathname(consumer_root).expand_path
-      manifest = YAML.safe_load_file(source_root / "manifest.yaml")
       errors = []
 
-      ManagedPaths.manifest_paths(manifest, "portable_skills").each do |name, source_path|
+      selection(source_root, output_root).each do |name, source_path|
         source_file = ManagedPaths.safe_join(source_root, source_path)
         source_directory = source_file.dirname
         unless source_file.file?
@@ -66,12 +74,16 @@ module AgentWorkbench
 end
 
 if $PROGRAM_NAME == __FILE__
-  unless ARGV.length.between?(2, 3) && (ARGV[2].nil? || ARGV[2] == "--claude")
-    warn "usage: ruby verify_skill_mirror.rb <workbench-root> <consumer-root> [--claude]"
+  unless ARGV.length == 2 || (ARGV.length == 3 && %w[--claude --list].include?(ARGV[2]))
+    warn "usage: ruby verify_skill_mirror.rb <workbench-root> <consumer-root> [--claude|--list]"
     exit 2
   end
 
   begin
+    if ARGV[2] == "--list"
+      puts AgentWorkbench::SkillMirror.selection(ARGV[0], ARGV[1]).keys
+      exit
+    end
     errors = AgentWorkbench::SkillMirror.verify(ARGV[0], ARGV[1], claude: ARGV[2] == "--claude")
     if errors.empty?
       puts "SKILL_MIRROR=PASS"

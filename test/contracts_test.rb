@@ -21,7 +21,7 @@ class WorkbenchContractsTest < Minitest::Test
   FIXTURE_BRANCH = "main"
   FIXTURE_REQUESTED_REF = "main"
   SOURCE_MANIFEST = YAML.safe_load_file(ROOT / "manifest.yaml")
-  MANIFEST = SOURCE_MANIFEST.except("name").keys.to_h do |section|
+  MANIFEST = SOURCE_MANIFEST.except("name", "skill_packs").keys.to_h do |section|
     [section, AgentWorkbench::ManagedPaths.manifest_paths(SOURCE_MANIFEST, section)]
   end.freeze
   MANAGED_HEADER = <<~HEADER.chomp
@@ -549,17 +549,23 @@ class WorkbenchContractsTest < Minitest::Test
   end
 
   def test_portable_skill_distribution_keeps_one_shared_core_and_a_claude_mirror
+    core = AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, {}).keys
     assert_equal %w[
       commit-workflow
       guardrail-authoring
       integrate-chatgpt-conversation
-      linus-review
       loop-until-done
       math-pdf-reader
       openai-api-credits
       skill-authoring
       sync-agent-workbench
-    ], MANIFEST.fetch("portable_skills").keys.sort
+    ], core.sort
+    with_review = AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, "skill_packs" => ["review"])
+    assert_equal ["linus-review"], with_review.keys - core
+    all_packs = SOURCE_MANIFEST.fetch("skill_packs").keys
+    assert_equal MANIFEST.fetch("portable_skills"),
+                 AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, "skill_packs" => all_packs)
+    assert_equal Dir["skills/*/SKILL.md", base: ROOT].sort, MANIFEST.fetch("portable_skills").values.sort
     refute MANIFEST.key?("capabilities")
     assert_empty Dir[ROOT / "capabilities/**/*"].select { |path| File.file?(path) }
 
@@ -821,6 +827,7 @@ class WorkbenchContractsTest < Minitest::Test
   def test_skill_mirror_verifier_accepts_every_registered_workbench_skill
     Dir.mktmpdir("agent-workbench-contract") do |directory|
       consumer = Pathname(directory)
+      (consumer / ".agent-workbench.yaml").write(YAML.dump("skill_packs" => SOURCE_MANIFEST.fetch("skill_packs").keys))
       MANIFEST.fetch("portable_skills").each do |name, registration|
         source_directory = (ROOT / registration).dirname
         %w[.agents .claude].each do |surface|
@@ -833,6 +840,9 @@ class WorkbenchContractsTest < Minitest::Test
       assert_empty AgentWorkbench::SkillMirror.verify(ROOT, consumer, claude: true)
 
       verifier = consumer / ".agents/skills/sync-agent-workbench/scripts/verify_skill_mirror.rb"
+      names, error, status = Open3.capture3(RbConfig.ruby, verifier.to_s, ROOT.to_s, consumer.to_s, "--list")
+      assert status.success?, error
+      assert_equal MANIFEST.fetch("portable_skills").keys, names.lines.map(&:chomp)
       output, error, status = Open3.capture3(RbConfig.ruby, verifier.to_s, ROOT.to_s, consumer.to_s, "--claude",
                                             chdir: consumer.to_s)
       assert status.success?, error

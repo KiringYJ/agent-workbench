@@ -283,6 +283,8 @@ Load only the executing runtime's binding. It owns models, effort, dispatch mech
 
 ### Skill assignments
 
+Apply these defaults only to installed skills. A routing entry does not enable a pack. Escalate database interpretation, new proofs and verification according to the actual task.
+
 | Skill | Tier | Delivery |
 | --- | --- | --- |
 | `commit-workflow` | `peripheral` | Parent-bound tool |

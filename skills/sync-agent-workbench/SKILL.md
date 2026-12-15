@@ -18,3 +18,5 @@ Select the requested mode before following the [upstream sync prompt](https://ra
 Follow **Shared decision process** in that prompt, including mode limits, ownership, ledger validation and verification. Audit is read-only. Repair excludes routine upgrades. If the matching prompt cannot be read, report the gap and leave files unchanged.
 
 Use the helper scripts from the same source revision. Keep `scripts/managed_paths.rb` alongside `scripts/migrate_lockfile.rb` and `scripts/verify_skill_mirror.rb`.
+
+Apply the prompt's **Skill selection** before reconciling skills. Preview the saved selection with the mirror verifier's `--list` option. Keep licenses and notices with the selected skills. A pack removed from the project selection is a local deselection, even while its skills remain registered upstream.
