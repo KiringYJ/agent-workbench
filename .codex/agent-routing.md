@@ -2,16 +2,40 @@
 
 # Codex Agent Routing
 
-This binding resolves the workload tiers in `AI_AGENT_GUIDE.md` (**Skill Model
-and Reasoning Routing**) to Codex models, reasoning effort, and dispatch
-mechanics, and assigns tiers to Codex-environment skills. Codex reads it before
-selecting a model or effort or dispatching a child; other runtimes ignore it.
+Classify each stage using **Skill Model and Reasoning Routing** in
+`AI_AGENT_GUIDE.md`. Use the tier to identify the capabilities and evidence
+the work requires.
 
-## Tier binding
+## Dispatch
 
-Optimize Codex allowance per successfully completed, verified unit of work.
-The defaults below use the 2026-12-12 benchmark snapshot and workload-specific
-quality requirements.
+Keep the active parent's settings. Choose a role by capability before
+considering model or effort. Honor explicit user choices within host limits.
+Count each user selection, role setting, OMX worker setting and explicit
+child default such as `[agents]` as configured. Preserve those fields.
+Check the active role definition and runtime configuration. A field that
+would simply inherit from the parent is open. Leave fields of unknown
+origin to the runtime.
+
+Keep short lookups with the parent. For delegated work, preserve specialist
+instructions, parent-bound sessions and required independent reviews. Give
+reviewers the underlying sources without other reviewers' conclusions.
+Author self-review cannot satisfy an independent review requirement.
+
+## Pareto fallback
+
+Only for an eligible child, fill missing fields independently. Here
+`reasoning_effort` is the spawn option for `model_reasoning_effort`.
+
+| Configured child fields | Pareto fields |
+| --- | --- |
+| `model`, `reasoning_effort` | None |
+| `model` | `reasoning_effort` |
+| `reasoning_effort` | `model` |
+| None | `model`, `reasoning_effort` |
+
+Use the tier row unless a special case below applies. Take only the open
+fields from the selected row. These choices balance benchmark score, cost
+and time using the 2026-12-12 [Artificial Analysis comparison](https://artificialanalysis.ai/providers/openai).
 
 | Tier | Model | Effort |
 | --- | --- | --- |
@@ -21,94 +45,30 @@ quality requirements.
 | `research-math` | `gpt-6.3-astra` | `medium` |
 | `critical-proof` | `gpt-6.3-astra` | `xhigh` |
 
-## Workload-specific model choices
-
-Classify the stage first. The following choices apply within its tier.
-
 | Tier | Model | Effort | When to use it |
 | --- | --- | --- | --- |
-| `peripheral` | `gpt-6-luna` | `low` | Bounded mechanical work with independently checkable output, such as file inventories, literal transcription, or running an established check. |
-| `peripheral` | `gpt-6.1-terra` | `medium` | Visual review of PDFs, charts, screenshots, or layouts that requires interpretation, or synthesis from verified sources or an established argument. |
-| `peripheral` | `gpt-6.2-sol` | `low` | Evidence-dense cross-file reading or extraction where omissions cause rework and the requested output stays within the peripheral tier. |
-| `mixed` | `gpt-6.3-astra` | `high` | Start here when correctness depends on an invariant shared by multiple subsystems, such as keeping writes consistent across concurrent retries. |
-| `critical-proof` | `gpt-6.3-astra` | `max` | Start here when deciding a main theorem's validity, investigating a potentially fatal gap, or assessing a proof obligation with comparably high failure cost. Use it also when a concrete proof obligation requires escalation after `xhigh`. |
+| `peripheral` | `gpt-6-luna` | `low` | Mechanical batches with independently checkable output. |
+| `peripheral` | `gpt-6.1-terra` | `medium` | Visual interpretation or synthesis from verified sources. |
+| `peripheral` | `gpt-6.2-sol` | `low` | Dense cross-file extraction where omissions cause rework. |
+| `mixed` | `gpt-6.3-astra` | `high` | Correctness depends on an invariant shared across subsystems. |
+| `critical-proof` | `gpt-6.3-astra` | `max` | Main-theorem validity, potentially fatal gaps, comparable stakes or escalation beyond `xhigh`. |
 
-Keep short lookups with the parent. When dispatching a peripheral batch, apply
-the matching choice above and use the tier default for other peripheral work.
-Ordinary cross-file engineering uses the technical or mixed default. Route
-questions about whether a mathematical claim holds directly to `research-math`
-or `critical-proof`.
+Check that the resulting pair is supported and meets the stage's capability
+requirements. Use per-call overrides only where permitted. When a fresh
+child is required, use `fork_turns: none` with a self-contained brief if
+the work can be transferred. Preserve required context and fixed roles.
+If the host cannot apply a fallback, retain runtime settings and report
+any material gap. Claim an override only with runtime evidence.
 
-Explicit user choices take precedence. Preserve the skill's instructions,
-independent reviews, and parent-bound sessions and authority. The active parent
-keeps its settings. If the runtime cannot honor a selection, report the recommended
-and actual settings separately.
+## Mathematical work
 
-## Pareto evidence
-
-Compare model and effort pairs available to the Codex runtime. A pair is
-dominated on the measured axes if another scores at least as high, costs at
-most as much per task, and takes at most as long, with a strict improvement on
-at least one axis. Check the unrounded score for apparent ties. Select a point
-that meets the stage's quality and verification requirements, then weigh cost,
-time, and the cost of rework.
-
-The 2026-12-12 [Artificial Analysis OpenAI data](https://artificialanalysis.ai/providers/openai)
-covered 37 standard API model and effort pairs across nine Codex-selectable
-families with complete Intelligence Index v5.0.2, cost, and time data. Using
-unrounded values, 17 pairs were on the score–cost frontier and 20 on the
-three-axis frontier. The table includes the selected routes and comparison
-points. It excludes service variants and efforts without comparable data,
-including `ultra` and deadline-based `persistent`.
-
-| Model | Effort | Index | USD per task | Minutes per task |
-| --- | --- | ---: | ---: | ---: |
-| GPT-6 Luna | low | 9.67 | 0.0056 | 0.47 |
-| GPT-6.1 Terra | low | 29.42 | 0.0713 | 1.27 |
-| GPT-6.1 Terra | medium | 38.11 | 0.1688 | 3.06 |
-| GPT-6.2 Sol | low | 40.55 | 0.1836 | 1.76 |
-| GPT-6.2 Sol | medium | 52.43 | 0.4061 | 3.99 |
-| GPT-6.2 Sol | high | 54.84 | 0.5636 | 6.19 |
-| GPT-6.2 Sol | max | 57.26 | 1.0144 | 12.19 |
-| GPT-6.2 Astra | medium | 57.05 | 1.6177 | 5.80 |
-| GPT-6.2 Astra | high | 60.29 | 2.0739 | 8.24 |
-| GPT-6.2 Astra | xhigh | 61.76 | 2.5211 | 9.82 |
-| GPT-6.2 Astra | max | 62.19 | 3.9979 | 17.86 |
-| GPT-6.3 Astra | low | 43.24 | 0.3854 | 0.97 |
-| GPT-6.3 Astra | medium | 57.24 | 1.0136 | 2.24 |
-| GPT-6.3 Astra | high | 61.05 | 1.9510 | 4.10 |
-| GPT-6.3 Astra | xhigh | 62.17 | 2.7371 | 5.56 |
-| GPT-6.3 Astra | max | 64.03 | 6.1309 | 12.46 |
-
-- GPT-6.3 Astra low reaches the frontier only when time counts. It costs
-  more than twice as much as GPT-6.2 Sol low. Keep Terra and Sol for routine
-  work and ordinary engineering.
-- GPT-6.3 Astra medium and high each beat their GPT-6.2 Astra counterparts
-  on all three axes. Medium cuts benchmark cost by 37% and time by 61%.
-- At xhigh, GPT-6.3 Astra gains 0.40 points and cuts time by 43% for 9% more
-  cost than GPT-6.2 Astra. Both remain on the frontier. Prefer the faster
-  option for critical proofs.
-- GPT-6.3 Astra max gains 1.86 points over its xhigh setting at 2.24 times
-  the cost and time. Reserve max for the high-stakes cases and escalation
-  described above. GPT-6.2 Astra max still narrowly outscores GPT-6.3 Astra
-  xhigh, so neither dominates the other.
-
-The [Index](https://artificialanalysis.ai/methodology/intelligence-benchmarking)
-combines knowledge work, coding, science, and general capability. Use
-proof-specific verification for mathematical claims and visual evidence for
-visual work. [GPT-6.3 Astra evaluation](https://artificialanalysis.ai/articles/gpt-6-3-astra-new-number-two-intelligence)
-
-Use the benchmark's API cost and time as proxies for relative tradeoffs.
-Evaluate actual allocations using verified outcomes, correction effort, elapsed
-time, and attributable host-reported allowance. [OpenAI usage guidance](https://learn.chatgpt.com/docs/pricing)
-
-## Dispatch
-
-When the native generic child surface supports overrides, dispatch its explicit
-`model` and `reasoning_effort` fields separately, with `fork_turns` set to
-`none` or a bounded recent history as the task needs. Keep model and effort
-independent. Do not create fixed-combination agents or an agent definition for
-each pair.
+Use frontier reasoning for `research-math` and the strongest suitable reasoning
+available for `critical-proof`. Go directly to the required level, including
+for main-theorem decisions, potentially fatal gaps and adversarial proof audits.
+Escalate unresolved mathematical obstacles without requiring a cheaper attempt.
+If the resulting settings are inadequate, choose a capable eligible role
+or retain eligible work with a capable parent. Report unmet requirements.
+A missing required reviewer still blocks the affected stage.
 
 ## OMX workflow compatibility
 

@@ -87,13 +87,6 @@ class WorkbenchContractsTest < Minitest::Test
     ".codex/agent-routing.md" => CODEX_BINDING,
     ".agents/rules/antigravity-routing.md" => ANTIGRAVITY_BINDING
   }.freeze
-  CODEX_TIER_BINDING = {
-    "peripheral" => ["gpt-6.1-terra", "low"],
-    "technical" => ["gpt-6.2-sol", "medium"],
-    "mixed" => ["gpt-6.2-sol", "high"],
-    "research-math" => ["gpt-6.3-astra", "medium"],
-    "critical-proof" => ["gpt-6.3-astra", "xhigh"]
-  }.freeze
   CLAUDE_TIER_BINDING = {
     "peripheral" => ["claude-haiku-5-5", "low"],
     "technical" => ["claude-sonnet-5-5", "high"],
@@ -245,13 +238,17 @@ class WorkbenchContractsTest < Minitest::Test
     assert_equal opencode, (ROOT / "opencode.json").read
     assert_equal ["AI_AGENT_GUIDE.md"], JSON.parse(opencode).fetch("instructions")
 
-    _output, error, status = Open3.capture3(
+    output, error, status = Open3.capture3(
       "python",
       "-c",
-      "import sys, tomllib; tomllib.load(open(sys.argv[1], 'rb'))",
+      "import json, sys, tomllib; print(json.dumps(tomllib.load(open(sys.argv[1], 'rb'))))",
       (ROOT / "templates/codex.config.toml.tpl").to_s
     )
     assert status.success?, "invalid Codex TOML template: #{error}"
+    config = JSON.parse(output)
+    [config, config.fetch("agents", {})].each do |settings|
+      assert_empty settings.keys & %w[model model_reasoning_effort]
+    end
   end
 
   def test_portable_skills_have_canonical_frontmatter
@@ -325,36 +322,53 @@ class WorkbenchContractsTest < Minitest::Test
     assert_valid_assignments rows
   end
 
-  def test_codex_binding_maps_every_tier_and_owns_the_codex_skill_catalog
+  def test_codex_binding_owns_the_codex_skill_catalog
     binding = (ROOT / CODEX_BINDING).read
-    mapping = markdown_table(binding, "| Tier | Model | Effort |").to_h do |cells|
-      [cells.fetch(0).delete("`"), [cells.fetch(1).delete("`"), cells.fetch(2).delete("`")]]
-    end
     rows = skill_assignments(binding)
     routes = rows.flat_map { |row| row.fetch(:routes) }
 
-    assert_equal TIERS, mapping.keys
-    assert_equal CODEX_TIER_BINDING, mapping
     assert_equal CODEX_SKILL_ROUTES.sort, routes.sort, "routing must match the supported Codex skill catalog exactly"
     assert_equal routes.uniq, routes, "each skill must resolve to exactly one row"
     assert_empty routes & MANIFEST.fetch("portable_skills").keys, "portable skills belong in the shared guide"
     assert_valid_assignments rows
-    %w[reasoning_effort fork_turns].each { |field| assert_includes binding, "`#{field}`" }
     assert_includes binding, "agent-workbench: managed platform-binding"
   end
 
-  def test_codex_workload_specific_model_choices
+  def test_codex_fallback_only_fills_missing_child_settings
     binding = (ROOT / CODEX_BINDING).read
-    rows = markdown_table(binding, "| Tier | Model | Effort | When to use it |")
-    choices = rows.map { |row| row.first(3).map { |cell| cell.delete("`") } }
+    rows = markdown_table(binding, "| Configured child fields | Pareto fields |")
+    fields = %w[model reasoning_effort]
+    configured = rows.map do |existing, fallback|
+      present = existing.scan(/`([^`]+)`/).flatten
+      supplied = fallback.scan(/`([^`]+)`/).flatten
+      assert_equal fields - present, supplied, "fallback must fill only the missing fields"
+      present
+    end
+    assert_equal [[], ["model"], ["reasoning_effort"], fields].sort, configured.sort
+  end
 
+  def test_codex_model_choices_are_scoped_to_pareto_fallback
+    binding = (ROOT / CODEX_BINDING).read
+    section = markdown_section(binding, "## Pareto fallback")
+    refute_match(/\bgpt-\d|`(?:minimal|low|medium|high|xhigh|max)`/i, binding.sub(section, ""))
+    rows = markdown_table(section, "| Tier | Model | Effort |")
+    assert_equal TIERS, rows.map { |tier, *_| tier.delete("`") }
+    assert_equal [
+      %w[gpt-6.1-terra low],
+      %w[gpt-6.2-sol medium],
+      %w[gpt-6.2-sol high],
+      %w[gpt-6.3-astra medium],
+      %w[gpt-6.3-astra xhigh]
+    ], rows.map { |row| row.drop(1).map { |cell| cell.delete("`") } }
+
+    choices = markdown_table(section, "| Tier | Model | Effort | When to use it |")
     assert_equal [
       %w[peripheral gpt-6-luna low],
       %w[peripheral gpt-6.1-terra medium],
       %w[peripheral gpt-6.2-sol low],
       %w[mixed gpt-6.3-astra high],
       %w[critical-proof gpt-6.3-astra max]
-    ].sort, choices.sort
+    ].sort, choices.map { |row| row.first(3).map { |cell| cell.delete("`") } }.sort
   end
 
   def test_antigravity_rule_is_always_on_and_maps_all_five_tiers

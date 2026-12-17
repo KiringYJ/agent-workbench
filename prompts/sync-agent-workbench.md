@@ -426,7 +426,7 @@ If `.codex/config.toml` exists:
 
 ## Platform routing bindings
 
-`AI_AGENT_GUIDE.md` routes work by tier only. Each platform binding maps those tiers to one runtime's models, effort levels, and child mechanisms. Copy the registered binding templates byte for byte:
+`AI_AGENT_GUIDE.md` routes work by tier only. Each platform binding defines how the runtime dispatches work. Keep the Codex Pareto fallback in the binding. Never write its model or effort choices into runtime or role configuration during sync. Copy the registered binding templates byte for byte.
 
 - when `targets.claude: true`: `templates/claude.agent-routing.md.tpl` -> `.claude/rules/agent-routing.md`, and each `templates/claude-agents/<name>.md.tpl` -> `.claude/agents/<name>.md`
 - when `targets.codex: true`: `templates/codex.agent-routing.md.tpl` -> `.codex/agent-routing.md`

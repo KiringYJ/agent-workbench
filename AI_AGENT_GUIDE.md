@@ -266,19 +266,19 @@ Go directly to mathematical or critical work when warranted. Escalate a genuine 
 
 ### Platform bindings
 
-Load only the executing runtime's binding. It owns models, effort, dispatch mechanics and environment-specific skill assignments. Record project deviations in `AGENTS.md`.
+Load only the executing runtime's binding. It defines dispatch mechanics and environment-specific skill assignments. It may use runtime and role defaults, specify settings or supply fallbacks for missing values. Record project deviations in `AGENTS.md`.
 
 | Runtime | Binding | Loading |
 | --- | --- | --- |
 | Claude Code | `.claude/rules/agent-routing.md`, with tier subagents in `.claude/agents/` | Loaded automatically at session start. |
-| Codex | `.codex/agent-routing.md` | Read it before selecting a model or effort or dispatching a child. |
+| Codex | `.codex/agent-routing.md` | Read it before choosing a role or dispatching a child. |
 | Antigravity | `.agents/rules/antigravity-routing.md` | Loaded as an always-on workspace rule. |
 
 ### Dispatch rules
 
 - Look up exact skill names then explicit aliases here and in the active binding. Use the enabled catalog for availability. Classify and report unmapped skills. Read the original `SKILL.md` and required references before relevant work. Follow its escalation, evidence and ordering rules.
 - Keep the parent's settings. Leader workflows retain orchestration and decisions there. Parent-bound tools retain live sessions and authority there. A bounded child may take an independent, reviewable slice. Never launch a CLI workflow or create a task merely to route a skill.
-- Use an eligible generic child with the original specialist instructions if a fixed role cannot express the required settings and the host permits it. A binding may supply one child per tier when needed. Avoid per-skill agents. If dispatch is unavailable, report recommended and actual settings separately and retain eligible work with the parent. Tools select their own image models.
+- When a binding requires specific settings that a fixed role cannot express, use an eligible generic child with the original specialist instructions if the host permits it. A binding may supply one child per tier when needed. Avoid per-skill agents. If dispatch is unavailable, report the capability gap and retain eligible work with the parent. Distinguish requested settings from verified settings. Tools select their own image models.
 - Preserve required independent reviews. Missing reviewers or a missing required runtime block the affected stage. Do not substitute self-review, an obsolete alias or another execution engine. Continue independent authorized work.
 
 ### Skill assignments

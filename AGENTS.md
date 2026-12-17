@@ -41,7 +41,7 @@ The suite verifies manifest paths, profile inheritance, generated-guide parity, 
 - **Canonical guide**: `AI_AGENT_GUIDE.md`, generated from selected modules.
 - **Project guide**: `AGENTS.md`, the shared entrypoint maintained by each project after initialization.
 - **Discovery mirror**: byte-identical generated copies of a standard skill's registered managed files placed in a vendor-required discovery path.
-- **Platform binding**: runtime-specific file that maps the guide's workload tiers to that runtime's models, effort levels, and child mechanisms.
+- **Platform binding**: runtime-specific file that connects workload tiers to dispatch rules, model and effort settings, and any fallbacks.
 - **Profile**: YAML selection of modules for a language or project type.
 
 ## Workspace Configuration

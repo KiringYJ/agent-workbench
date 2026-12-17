@@ -14,14 +14,16 @@ A sync creates a small set of agent instruction files in your project:
 - `AGENTS.md` — your project instructions and the shared entrypoint for Codex, Claude Code, [Antigravity](https://antigravity.google/docs/customization-discovery/), OpenCode, and other compatible agents.
 - Three management prompts for sync, audit and repair under `.agents/prompts/` and canonical Agent Skills under `.agents/skills/`.
 - Generated `.claude/skills/` discovery mirrors when the Claude target is enabled; Codex, Antigravity, and OpenCode use `.agents/skills/` directly.
-- Platform routing bindings that map the guide's five workload tiers to each runtime's models and effort levels: `.claude/rules/agent-routing.md` with tier subagents in `.claude/agents/` for Claude Code, `.codex/agent-routing.md` for Codex, and `.agents/rules/antigravity-routing.md` for Antigravity.
+- Platform bindings for the five workload tiers. Codex uses `.codex/agent-routing.md`. Claude Code uses `.claude/rules/agent-routing.md` with tier subagents in `.claude/agents/`. Antigravity uses `.agents/rules/antigravity-routing.md`.
 - `.agent-workbench.lock.json` — an agent-owned provenance ledger that records the last successful sync baseline.
 
 By default, those files are repository-tracked project configuration. Keep them in normal branch history so a clone receives the complete workspace and `main` remains the single source of truth for both product code and shared agent/editor setup.
 
 It does **not** require marketplace installs, global configuration, git submodules, plugins, or machine-local paths.
 
-The base profile draws on OpenAI's [GPT-6.3 Astra prompting guidance](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md#prompting-best-practices), reviewed on 2026-12-15. It covers independent judgment, task completion, progress updates and writing for the intended audience. The frontend profile adds motion checks for animation work. Model settings stay in platform bindings.
+The base profile draws on OpenAI's [GPT-6.3 Astra prompting guidance](https://developers.openai.com/api/docs/guides/latest-model/gpt-6.3-astra.md#prompting-best-practices), reviewed on 2026-12-15. It covers independent judgment, task completion, progress updates and writing for the intended audience. The frontend profile adds motion checks for animation work.
+
+Codex chooses roles by capability and keeps the parent's settings. It preserves each child setting supplied by OMX, the role or the runtime's child configuration. Where the host permits, the Pareto fallback supplies only the missing model or reasoning effort. For example, a role that specifies only a model keeps that model and can receive a compatible effort for the task. Mathematical reasoning and independent review requirements still apply.
 
 ## Quick start
 
@@ -118,7 +120,8 @@ After sync, ask the agent to use `integrate-chatgpt-conversation` with your conv
 After syncing portable skills, use [openai-api-credits](skills/openai-api-credits/SKILL.md)
 for bounded work through the Responses API. Configure `CODEX_API_KEY` in the
 project's locally Git-ignored `.env`. To use the runner by default for eligible
-tasks, opt in from `AGENTS.md`.
+tasks, opt in from `AGENTS.md`. The runner takes an explicit API model and
+an optional reasoning effort. Its CLI fallback reuses those selections.
 
 ### Update an already-synced project
 

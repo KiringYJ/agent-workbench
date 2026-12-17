@@ -9,9 +9,16 @@ description: Use a project's OpenAI API credits for bounded code, proof, and rev
 
 ## Dispatch
 
-Use the routing table in `AI_AGENT_GUIDE.md` and resolve the task's model
-and reasoning effort through the active platform binding. The parent prepares
-the prompt and validates the result. Keep required independent review lanes.
+Use `AI_AGENT_GUIDE.md` and the active platform binding to classify the
+work and its verification requirements. The parent prepares the prompt,
+validates the result and preserves required independent reviews.
+
+The runner requires an explicit API model. Honor the user's selection or
+the project's API settings. Otherwise choose a supported API model within
+the authorized budget that meets the task's requirements. Omit
+`-ReasoningEffort` unless a specific effort is needed. Child role defaults
+do not identify an API model. The CLI fallback reuses the runner's model
+and any explicit effort.
 
 ## Setup
 
@@ -30,7 +37,7 @@ Subscription API grants cover Responses API requests. [OpenAI API credits benefi
 
    ```powershell
    $runner = '.agents/skills/openai-api-credits/scripts/Invoke-OpenAIResponses.ps1'
-   & $runner -ProjectRoot . -Prompt $taskPrompt -Model $model -ReasoningEffort $effort
+   & $runner -ProjectRoot . -Prompt $taskPrompt -Model $model
    ```
 
 3. Check the result against the current project and run its local validation.

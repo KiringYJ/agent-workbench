@@ -98,6 +98,14 @@ function Assert-Fallback([string]$ProjectRoot, [int]$ExpectedApiCalls) {
     Assert-True ($fixture.ApiCalls.Count -eq $ExpectedApiCalls) 'Unexpected API call count for fallback.'
     Assert-True ($fixture.CodexCalls.Count -eq 2) 'Expected Codex login status followed by exec.'
     $execArguments = $fixture.CodexCalls[1]
+    $modelIndex = [array]::IndexOf($execArguments, '-m')
+    Assert-True ($modelIndex -ge 0 -and $execArguments[$modelIndex + 1] -ceq $request.Model) 'Fallback changed the selected model.'
+    $effortArguments = @($execArguments -cmatch '^model_reasoning_effort=')
+    if ($request.ReasoningEffort) {
+        Assert-True ($effortArguments.Count -eq 1 -and $effortArguments[0] -ceq "model_reasoning_effort=$($request.ReasoningEffort)") 'Fallback changed the selected effort.'
+    } else {
+        Assert-True ($effortArguments.Count -eq 0) 'Fallback forced an effort when none was selected.'
+    }
     $rootIndex = [array]::IndexOf($execArguments, '-C')
     $sandboxIndex = [array]::IndexOf($execArguments, '--sandbox')
     Assert-True ($rootIndex -ge 0 -and $execArguments[$rootIndex + 1] -ceq $ProjectRoot) 'Codex exec used the wrong project root.'
@@ -133,6 +141,13 @@ try {
         Assert-True ($apiCall.Body.reasoning.effort -ceq $request.ReasoningEffort -and $apiCall.Body.max_output_tokens -eq $request.MaxOutputTokens) 'The API request omitted selected options.'
         Assert-True ($apiCall.Body.store -eq $false) 'Expected the request to disable response storage.'
         Assert-True ($fixture.CodexCalls.Count -eq 0) 'Successful API calls unexpectedly used Codex.'
+
+        $selectedEffort = $request.ReasoningEffort
+        $request.Remove('ReasoningEffort')
+        $null = & $runner @request -ProjectRoot $firstProject
+        Assert-True (-not $fixture.ApiCalls[-1].Body.Contains('reasoning')) 'API request forced an effort when none was selected.'
+        Assert-Fallback $missingKeyProject 0
+        $request.ReasoningEffort = $selectedEffort
 
         $fixture.HttpStatus = 429
         $fixture.Response = @{ error = @{ code = 'credit_balance_exhausted' } }
