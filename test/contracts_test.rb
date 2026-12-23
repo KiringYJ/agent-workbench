@@ -606,13 +606,14 @@ class WorkbenchContractsTest < Minitest::Test
       guardrail-authoring
       integrate-chatgpt-conversation
       loop-until-done
-      math-pdf-reader
       openai-api-credits
       skill-authoring
       sync-agent-workbench
     ], core.sort
     with_review = AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, "skill_packs" => ["review"])
     assert_equal ["linus-review"], with_review.keys - core
+    with_research = AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, "skill_packs" => ["math-research"])
+    assert_equal %w[math-pdf-reader math-research math-paper-reproduction], with_research.keys - core
     all_packs = SOURCE_MANIFEST.fetch("skill_packs").keys
     assert_equal MANIFEST.fetch("portable_skills"),
                  AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, "skill_packs" => all_packs)

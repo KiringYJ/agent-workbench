@@ -79,7 +79,7 @@ Install is the first sync: the same workflow creates missing files, writes `.age
 
 ### Choose optional skill packs
 
-Projects with portable skills enabled receive eight `core` skills. An omitted or empty `skill_packs` list adds nothing. To reproduce papers and check formalizations, add this top-level setting to `.agent-workbench.yaml` and request a full sync from the matching workbench revision.
+Projects with portable skills enabled receive seven `core` skills. An omitted or empty `skill_packs` list adds nothing. Projects that previously received `math-pdf-reader` through `core` should select `math-research` to keep receiving updates. To reproduce papers and check formalizations, add this top-level setting to `.agent-workbench.yaml` and request a full sync from the matching workbench revision.
 
 ```yaml
 skill_packs: [math-research, lean, math-databases, number-theory]
@@ -88,7 +88,7 @@ skill_packs: [math-research, lean, math-databases, number-theory]
 | Pack | Adds |
 | --- | --- |
 | `review` | `linus-review` for a strict maintainer review |
-| `math-research` | Proof search and review with a claims ledger, paper reproduction |
+| `math-research` | Mathematical PDF reading, proof search and review with a claims ledger, paper reproduction |
 | `lean` | Lean proof development, statement audits, project architecture and profiling |
 | `math-databases` | Database selection and cross-references, zbMATH Open and OEIS |
 | `number-theory` | LMFDB lookups and read-only queries |
