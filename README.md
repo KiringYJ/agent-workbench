@@ -79,7 +79,7 @@ Install is the first sync: the same workflow creates missing files, writes `.age
 
 ### Choose optional skill packs
 
-Projects with portable skills enabled receive seven `core` skills. An omitted or empty `skill_packs` list adds nothing. Projects that previously received `math-pdf-reader` through `core` should select `math-research` to keep receiving updates. To reproduce papers and check formalizations, add this top-level setting to `.agent-workbench.yaml` and request a full sync from the matching workbench revision.
+Projects with portable skills enabled receive the [core skills](manifest.yaml). An omitted or empty `skill_packs` list adds nothing. Projects that previously received `math-pdf-reader` through `core` should select `math-research` to keep receiving updates. To reproduce papers and check formalizations, add this top-level setting to `.agent-workbench.yaml` and request a full sync from the matching workbench revision.
 
 ```yaml
 skill_packs: [math-research, lean, math-databases, number-theory]
@@ -110,6 +110,15 @@ Sync copies reviewed local files. It does not contact the Open Math OS catalog, 
 ### Run a portable workflow
 
 Ask for `commit-workflow`, `loop-until-done`, `guardrail-authoring` or `skill-authoring`, or open `.agents/skills/<name>/SKILL.md` directly. Follow the entrypoint's links when a stage requires additional evidence or instructions.
+
+### Audit repository knowledge and code
+
+Both core workflows default to a read-only report. In a source checkout, open the linked skill directly. In a synced project, ask the agent by name.
+
+- [knowledge-audit](skills/knowledge-audit/SKILL.md) — “Check our runbooks, comments and configuration for conflicting requirements and missing rationale.” Use `--scope instructions` to focus on agent guidance.
+- [codebase-gardening](skills/codebase-gardening/SKILL.md) — “Trace apparently unused helpers and identify past bugs that lack regression tests.”
+
+Request `evaluate`, `enforce`, `prune` or `full` explicitly for work beyond inspection. These are agent instructions, not shell commands. For managed file drift use the workbench sync audit.
 
 ### Integrate a linked ChatGPT conversation
 

@@ -289,6 +289,8 @@ Apply these defaults only to installed skills. A routing entry does not enable a
 | --- | --- | --- |
 | `commit-workflow` | `peripheral` | Parent-bound tool |
 | `guardrail-authoring` | `mixed` | Leader workflow |
+| `knowledge-audit` | `mixed` | Leader workflow |
+| `codebase-gardening` | `mixed` | Leader workflow |
 | `linus-review` | `mixed` | Bounded child |
 | `loop-until-done` | `technical` | Leader workflow |
 | `integrate-chatgpt-conversation` | `mixed` | Parent-bound tool |

@@ -73,6 +73,8 @@ portable_skills:
   - guardrail-authoring
   - skill-authoring
   - commit-workflow
+  - knowledge-audit
+  - codebase-gardening
   - linus-review
   - integrate-chatgpt-conversation
   - math-pdf-reader
@@ -116,6 +118,8 @@ skill_packs:
     - guardrail-authoring
     - skill-authoring
     - commit-workflow
+    - knowledge-audit
+    - codebase-gardening
     - integrate-chatgpt-conversation
     - openai-api-credits
   review:

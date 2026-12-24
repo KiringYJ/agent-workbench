@@ -602,9 +602,11 @@ class WorkbenchContractsTest < Minitest::Test
   def test_portable_skill_distribution_keeps_one_shared_core_and_a_claude_mirror
     core = AgentWorkbench::ManagedPaths.selected_skills(SOURCE_MANIFEST, {}).keys
     assert_equal %w[
+      codebase-gardening
       commit-workflow
       guardrail-authoring
       integrate-chatgpt-conversation
+      knowledge-audit
       loop-until-done
       openai-api-credits
       skill-authoring
