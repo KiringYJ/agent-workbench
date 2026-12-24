@@ -28,6 +28,19 @@ All artifacts committed to a repository must be written in English: code, commen
 - Do not add dependencies, services, code generators, plugins, marketplace entries, or global configuration without an explicit project decision.
 - Treat project-local instructions as authoritative over generic guidance when they conflict.
 
+## PowerShell and WSL execution
+
+- When invoking Linux commands from PowerShell, always use `wsl.exe --exec`.
+  Distribution options go before `--exec`. Never substitute `--` for `--exec`.
+  WSL management commands such as `wsl.exe --list --verbose` are exempt.
+- Prefer direct executable invocation with separate arguments. For multiline
+  commands, use a standalone script via `wsl.exe --exec bash <script>` with
+  explicit arguments. Avoid inline `bash -c` and `bash -lc` command strings.
+  Never use them for destructive operations.
+- Never rely on quoting alone to prevent premature variable expansion across
+  runtimes. Apply these rules during setup, testing, cleanup, recovery and
+  failure handling. All isolation and cleanup safeguards still apply.
+
 ## Safe test isolation and cleanup
 
 - Never compose destructive operations across shells or interpreters. Keep
