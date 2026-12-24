@@ -40,7 +40,7 @@ Do not modify application source code.
 Do not install dependencies, plugins, marketplaces, global config, or submodules.
 ```
 
-The agent will choose from these profiles based on the project:
+The example delegates profile selection to the agent when the project has no saved profile. Without a selection or delegation, a new project defaults to `base`.
 
 | Profile | Use when |
 | --- | --- |

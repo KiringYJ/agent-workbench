@@ -10,4 +10,3 @@ targets: {}
 
 preserve:
   project_file: AGENTS.md
-  manual_blocks: true

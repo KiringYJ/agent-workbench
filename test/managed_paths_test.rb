@@ -88,6 +88,36 @@ class ManagedPathsTest < Minitest::Test
     end
   end
 
+  def test_both_commands_reject_non_boolean_targets_even_when_overridden
+    Dir.mktmpdir("agent-workbench-profile") do |directory|
+      root = Pathname(directory)
+      manifest = YAML.safe_load_file(WORKBENCH / "manifest.yaml").merge("profiles" => %w[base child])
+      (root / "manifest.yaml").write(YAML.dump(manifest))
+      (root / "profiles").mkdir
+      [[nil, true, false], [true, "invalid", false], [true, false, 1]].each do |base, child, project|
+        (root / "profiles/base.yaml").write(YAML.dump("targets" => { "claude" => base }))
+        (root / "profiles/child.yaml").write(YAML.dump("extends" => "base", "targets" => { "claude" => child }))
+        (root / ".agent-workbench.yaml").write(YAML.dump("profile" => "child", "targets" => { "claude" => project }))
+        assert_invalid_workflow_inputs(root, manifest)
+      end
+    end
+  end
+
+  def test_both_commands_reject_nonstandard_legacy_skill_entrypoints
+    Dir.mktmpdir("agent-workbench-entry") do |directory|
+      root = Pathname(directory)
+      manifest = YAML.safe_load_file(WORKBENCH / "manifest.yaml")
+      registration = manifest.fetch("portable_skills").fetch(SKILL)
+      registration["path"] = ".\\alternative\\SKILL.md"
+      assert_equal "alternative/SKILL.md", PATHS.selected_skills(manifest, {}).fetch(SKILL)
+      %w[README.md skill.md NOTSKILL.md].each do |entry|
+        registration["path"] = "alternative/#{entry}"
+        (root / "manifest.yaml").write(YAML.dump(manifest))
+        assert_invalid_workflow_inputs(root, manifest)
+      end
+    end
+  end
+
   def test_v1_migration_preserves_deselected_evidence_without_verifying_stale_outputs
     Dir.mktmpdir("agent-workbench-disabled") do |directory|
       consumer = Pathname(directory)
@@ -270,6 +300,12 @@ class ManagedPathsTest < Minitest::Test
   end
 
   private
+
+  def assert_invalid_workflow_inputs(root, manifest)
+    assert_raises(AgentWorkbench::SkillMirrorVerificationError) { AgentWorkbench::SkillMirror.selection(root, root) }
+    error = assert_raises(MIGRATION_ERROR) { migrate(fixture_ledger, manifest, root, workbench: root) }
+    assert_instance_of PATHS::Error, error.cause
+  end
 
   def fixture_ledger
     JSON.parse((FIXTURES / "lockfile-v1.json").read)

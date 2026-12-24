@@ -214,6 +214,7 @@ class WorkbenchContractsTest < Minitest::Test
 
     config = YAML.safe_load_file(ROOT / ".agent-workbench.yaml")
     assert_equal "AGENTS.md", config.dig("preserve", "project_file")
+    refute config.fetch("preserve").key?("manual_blocks")
     assert_equal "base", config.fetch("profile")
     assert_empty config.fetch("modules")
     assert_empty config.fetch("targets")
@@ -494,6 +495,7 @@ class WorkbenchContractsTest < Minitest::Test
     field_order = conventions[/^- Give every managed record these fields in this order: (.*)$/, 1].scan(/`([^`]+)`/).flatten - ["true"]
 
     assert_equal LEDGER_TOP_LEVEL_FIELDS, example.keys
+    assert_equal resolve_profile(example.fetch("profile")).last, example.fetch("targets")
     assert_equal LEDGER_SCOPES, example.fetch("scopes").keys
     assert_equal LEDGER_RECORD_FIELDS, field_order
     assert_equal LEDGER_RECORD_FIELDS, record.keys
@@ -646,18 +648,7 @@ class WorkbenchContractsTest < Minitest::Test
       commit = "3" * 40
       reconciled_at = "2026-08-13T12:00:00Z"
 
-      migrated = AgentWorkbench::LockfileMigration.migrate(
-        input,
-        manifest,
-        workbench_root: FIXTURE_WORKBENCH,
-        consumer_root: consumer,
-        expected_repo: FIXTURE_REPO,
-        expected_branch: FIXTURE_BRANCH,
-        expected_requested_ref: FIXTURE_REQUESTED_REF,
-        manifest_digest: digest,
-        resolved_commit: commit,
-        reconciled_at: reconciled_at
-      )
+      migrated = migrate_fixture(input, manifest, consumer)
 
       assert_equal original, input, "migration mutated the v1 input"
       assert_equal 2, migrated.fetch("schemaVersion")
